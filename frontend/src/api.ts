@@ -1,4 +1,12 @@
-import type { AuthStatus, Recommendation, RouteOut, RunsResp, TrendBucket, Wellness } from "./types";
+import type {
+  AuthStatus,
+  Recommendation,
+  RouteOut,
+  RunsResp,
+  TrackResp,
+  TrendBucket,
+  Wellness,
+} from "./types";
 
 /**
  * Alamat backend. Urutan prioritas: override runtime (window), nilai build
@@ -150,6 +158,10 @@ export const api = {
   detail: (labelId: string, sportType: number) =>
     call<{ detail: string; laps: unknown }>(
       `/activities/detail?label_id=${encodeURIComponent(labelId)}&sport_type=${sportType}`,
+    ),
+  track: (labelId: string, source: string) =>
+    call<TrackResp>(
+      `/activity/track?label_id=${encodeURIComponent(labelId)}&source=${encodeURIComponent(source)}`,
     ),
   syncElevation: (limit = 40) =>
     call<{ updated: number; failures: number; remaining: number; total_pending: number }>(

@@ -17,8 +17,19 @@ export type AuthStatus = {
   };
 };
 
+export type TrackResp = {
+  available: boolean;
+  points?: [number, number, number, number][];
+  reason?: string;
+  distance_km?: number;
+  gain_m?: number;
+  source?: string;
+  matched_from?: string;
+};
+
 export type Activity = {
   label_id: string | null;
+  source?: string;
   sport_type: number;
   sport: string;
   date: string;

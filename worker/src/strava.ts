@@ -148,3 +148,58 @@ export function mapActivity(a: any, userId: string): Activity | null {
     synced_at: new Date().toISOString().slice(0, 19).replace("T", " "),
   };
 }
+
+export type TrackResult = {
+  available: true;
+  points: Array<[number, number, number, number]>;
+  distance_km: number;
+  gain_m: number;
+  source: string;
+};
+
+/** Ambil jalur GPS satu aktivitas. null bila Strava tidak menyimpan koordinat. */
+export async function fetchStreams(
+  accessToken: string,
+  activityId: string,
+): Promise<TrackResult | null> {
+  const url =
+    `${API}/activities/${activityId}/streams` +
+    `?keys=latlng,altitude,distance,time&key_by_type=true`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) return null;
+  const body: any = await res.json().catch(() => null);
+  const latlng: Array<[number, number]> | undefined = body?.latlng?.data;
+  if (!Array.isArray(latlng) || latlng.length < 2) return null;
+
+  const altitude: number[] | undefined = body?.altitude?.data;
+  const distance: number[] | undefined = body?.distance?.data;
+  const time: number[] | undefined = body?.time?.data;
+
+  const points: Array<[number, number, number, number]> = [];
+  for (let i = 0; i < latlng.length; i++) {
+    const [lat, lon] = latlng[i];
+    points.push([
+      Math.round(lat * 1e6) / 1e6,
+      Math.round(lon * 1e6) / 1e6,
+      altitude?.[i] ?? 0,
+      time?.[i] ?? 0,
+    ]);
+  }
+
+  let gain = 0;
+  if (altitude && altitude.length === points.length) {
+    for (let i = 1; i < altitude.length; i++) {
+      const d = altitude[i] - altitude[i - 1];
+      if (d > 0.5) gain += d;
+    }
+  }
+
+  const km = distance && distance.length ? distance[distance.length - 1] / 1000 : 0;
+  return {
+    available: true,
+    points,
+    distance_km: Math.round(km * 100) / 100,
+    gain_m: Math.round(gain),
+    source: "strava",
+  };
+}

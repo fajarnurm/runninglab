@@ -526,6 +526,60 @@ async function handle(req: Request, env: Env): Promise<Response> {
     return json(plan.recommend(goal, stats, fitness, recovery));
   }
 
+  if (path === "/api/activity/track" && method === "GET") {
+    const userId = await requireUser(req, env);
+    if (!userId) return fail("Belum terhubung", 401);
+    const labelId = url.searchParams.get("label_id") ?? "";
+    const source = url.searchParams.get("source") ?? "coros";
+    if (!labelId) return fail("label_id wajib diisi");
+
+    const cached = await store.getTrack(env.DB, userId, source, labelId);
+    if (cached) return json(cached);
+
+    const stravaToken = async () => {
+      try {
+        return await ensureStravaToken(env, userId);
+      } catch {
+        return null;
+      }
+    };
+
+    // 1) aktivitas Strava: ambil stream langsung
+    if (source === "strava" && labelId.startsWith("strava-")) {
+      const token = await stravaToken();
+      if (!token) {
+        return json({ available: false, reason: "Strava belum terhubung, jalur tidak bisa diambil." });
+      }
+      const track = await strava.fetchStreams(token.access_token, labelId.slice("strava-".length));
+      if (!track) return json({ available: false, reason: "Strava tidak menyimpan GPS untuk sesi ini." });
+      await store.saveTrack(env.DB, userId, "strava", labelId, track);
+      return json(track);
+    }
+
+    // 2) aktivitas COROS: MCP tidak memberi koordinat, coba padanan Strava di tanggal yang sama
+    const row = await store.getActivity(env.DB, userId, source, labelId);
+    const match = row ? await store.findStravaTwin(env.DB, userId, row.date, row.distance_km) : null;
+    if (match && match.label_id !== labelId) {
+      const token = await stravaToken();
+      if (token) {
+        const track = await strava.fetchStreams(
+          token.access_token,
+          match.label_id.slice("strava-".length),
+        );
+        if (track) {
+          await store.saveTrack(env.DB, userId, source, labelId, track);
+          return json({ ...track, matched_from: "strava", matched_label: match.label_id });
+        }
+      }
+    }
+
+    return json({
+      available: false,
+      reason:
+        "COROS tidak menyediakan data GPS lewat MCP. Hubungkan Strava agar jalur sesi ini bisa diambil dari sana.",
+    });
+  }
+
   if (path === "/api/route/analyse" && method === "POST") {
     const body: any = await req.json().catch(() => ({}));
     const points = route.pointsFromArray(body?.points);

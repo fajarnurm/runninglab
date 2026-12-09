@@ -1,27 +1,45 @@
 import { useEffect, useState } from "react";
 import { api, fmtDuration, fmtPace } from "../api";
 import type { Activity } from "../types";
+import RouteMap, { type TrackPoint } from "./RouteMap";
 import { ErrorBox, Loading } from "./ui";
 
+type TrackState = {
+  loading: boolean;
+  points?: TrackPoint[];
+  reason?: string;
+  matchedFrom?: string;
+  err?: string;
+};
+
 export default function DetailDrawer({ act, onClose }: { act: Activity; onClose: () => void }) {
-  const [state, setState] = useState<{ loading: boolean; detail?: string; laps?: any; err?: string }>({
-    loading: !!act.label_id,
-  });
+  const [state, setState] = useState<TrackState>({ loading: !!act.label_id });
+  const source = act.source ?? "coros";
 
   useEffect(() => {
     if (!act.label_id) {
-      setState({ loading: false, err: "Aktivitas ini tidak punya labelId dari MCP." });
+      setState({ loading: false, reason: "Aktivitas ini tidak punya id, jalur tidak bisa diambil." });
       return;
     }
     let alive = true;
+    setState({ loading: true });
     api
-      .detail(act.label_id, act.sport_type)
-      .then((r) => alive && setState({ loading: false, detail: r.detail, laps: r.laps }))
+      .track(act.label_id, source)
+      .then((r) => {
+        if (!alive) return;
+        if (r.available && r.points && r.points.length > 1) {
+          setState({ loading: false, points: r.points as TrackPoint[], matchedFrom: r.matched_from });
+        } else {
+          setState({ loading: false, reason: r.reason ?? "Jalur tidak tersedia untuk sesi ini." });
+        }
+      })
       .catch((e) => alive && setState({ loading: false, err: (e as Error).message }));
     return () => {
       alive = false;
     };
-  }, [act]);
+  }, [act.label_id, source]);
+
+  const stravaId = source === "strava" ? (act.label_id ?? "").replace("strava-", "") : null;
 
   return (
     <div className="card" style={{ borderColor: "#2f6b57", marginTop: 4 }}>
@@ -34,17 +52,62 @@ export default function DetailDrawer({ act, onClose }: { act: Activity; onClose:
           Tutup
         </button>
       </div>
-      {state.loading && <Loading label="Mengambil detail dari COROS…" />}
-      {state.err && <ErrorBox msg={state.err} />}
-      {state.detail && (
-        <div className="grid-2">
-          <pre>{state.detail}</pre>
-          <div>
-            <h3 style={{ marginTop: 0 }}>Lap / segmen</h3>
-            <pre style={{ maxHeight: 260 }}>{JSON.stringify(state.laps, null, 2).slice(0, 4000)}</pre>
-          </div>
+
+      <div className="grid-2" style={{ marginBottom: 12 }}>
+        <div>
+          <table className="compact">
+            <tbody>
+              <tr>
+                <th>Jarak</th>
+                <td>{act.distance_km.toFixed(2)} km</td>
+              </tr>
+              <tr>
+                <th>Durasi</th>
+                <td>{fmtDuration(act.duration_sec)}</td>
+              </tr>
+              <tr>
+                <th>Pace rata-rata</th>
+                <td>{fmtPace(act.pace_sec_per_km)}/km</td>
+              </tr>
+              <tr>
+                <th>HR rata-rata</th>
+                <td>{act.avg_hr ?? "–"}</td>
+              </tr>
+              <tr>
+                <th>Elevasi naik</th>
+                <td>{act.gain_m != null ? `${act.gain_m} m` : "–"}</td>
+              </tr>
+              <tr>
+                <th>Sumber</th>
+                <td>{source === "strava" ? "Strava" : "COROS"}</td>
+              </tr>
+            </tbody>
+          </table>
+          {stravaId && (
+            <p style={{ fontSize: 12, marginBottom: 0 }}>
+              <a href={`https://www.strava.com/activities/${stravaId}`} target="_blank" rel="noreferrer">
+                Buka aktivitas di Strava
+              </a>
+            </p>
+          )}
         </div>
-      )}
+
+        <div>
+          {state.loading && <Loading label="Mengambil jalur GPS…" />}
+          {state.err && <ErrorBox msg={state.err} />}
+          {state.points && <RouteMap points={state.points} />}
+          {state.reason && !state.loading && (
+            <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
+              {state.reason}
+            </p>
+          )}
+          {state.matchedFrom === "strava" && (
+            <p className="muted" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+              Jalur diambil dari aktivitas Strava yang sama pada tanggal tersebut.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

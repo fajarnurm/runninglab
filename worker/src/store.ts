@@ -249,3 +249,68 @@ export async function viewActivities(db: D1Database, userId: string, source: Sou
   }
   return merged.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
+
+// ---------- cache jalur GPS ----------
+
+export async function getTrack(
+  db: D1Database,
+  userId: string,
+  source: string,
+  labelId: string,
+): Promise<unknown | null> {
+  const row = await db
+    .prepare("SELECT points FROM tracks WHERE user_id = ? AND source = ? AND label_id = ?")
+    .bind(userId, source, labelId)
+    .first<{ points: string }>();
+  if (!row?.points) return null;
+  try {
+    return JSON.parse(row.points);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveTrack(
+  db: D1Database,
+  userId: string,
+  source: string,
+  labelId: string,
+  payload: unknown,
+): Promise<void> {
+  await db
+    .prepare(
+      "INSERT INTO tracks (user_id, source, label_id, points, fetched_at) VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT(user_id, source, label_id) DO UPDATE SET points = excluded.points, fetched_at = excluded.fetched_at",
+    )
+    .bind(userId, source, labelId, JSON.stringify(payload), new Date().toISOString())
+    .run();
+}
+
+export async function getActivity(
+  db: D1Database,
+  userId: string,
+  source: string,
+  labelId: string,
+): Promise<Activity | null> {
+  const row = await db
+    .prepare("SELECT * FROM activities WHERE user_id = ? AND source = ? AND label_id = ?")
+    .bind(userId, source, labelId)
+    .first<Activity>();
+  return row ?? null;
+}
+
+/** Cari aktivitas Strava dengan tanggal sama dan jarak berdekatan (padanan sesi COROS). */
+export async function findStravaTwin(
+  db: D1Database,
+  userId: string,
+  date: string,
+  distanceKm: number,
+): Promise<Activity | null> {
+  const row = await db
+    .prepare(
+      "SELECT * FROM activities WHERE user_id = ? AND source = 'strava' AND date = ? AND ABS(distance_km - ?) < 0.8 LIMIT 1",
+    )
+    .bind(userId, date, distanceKm)
+    .first<Activity>();
+  return row ?? null;
+}

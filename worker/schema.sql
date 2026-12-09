@@ -63,3 +63,13 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL,
   PRIMARY KEY (user_id, key)
 );
+
+-- Cache jalur GPS per aktivitas (khusus sumber yang menyediakan koordinat).
+CREATE TABLE IF NOT EXISTS tracks (
+  user_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  label_id TEXT NOT NULL,
+  points TEXT NOT NULL,
+  fetched_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, source, label_id)
+);
