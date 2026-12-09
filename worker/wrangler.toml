@@ -3,22 +3,27 @@ main = "src/index.ts"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Custom domain API (sertifikat + DNS dibuat otomatis oleh wrangler)
+routes = [{ pattern = "api.fajarnurm.dev", custom_domain = true }]
+
 # Endpoint MCP COROS (dipatok sesuai permintaan).
 [vars]
 MCP_URL = "https://mcp.coros.com/mcp"
 COROS_ISSUER = "https://mcp.coros.com"
 MCP_CLIENT_NAME = "Fajar's Running Lab"
 MCP_SCOPE = "openid offline_access mcp.tools"
-FRONTEND_URL = "https://fajarnurm.github.io/runninglab/"
+FRONTEND_URL = "https://running.fajarnurm.dev/"
+APP_BASE_URL = "https://api.fajarnurm.dev"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "runninglab"
-database_id = "00000000-0000-4000-8000-000000000000"
+database_id = "d8a0cbf8-f0ad-4bc1-ad4f-1be816612155"
 
 # Rahasia yang harus dipasang lewat `wrangler secret put`:
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET
 #   APP_BASE_URL  (mis. https://runninglab-api.<akun>.workers.dev)
+
 
 [observability]
 enabled = true
