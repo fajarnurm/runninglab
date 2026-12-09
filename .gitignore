@@ -20,3 +20,7 @@ Thumbs.db
 
 # antislop skill asli tidak perlu ikut kalau folder agent diabaikan
 # (folder .pi/.claude/.codex tetap di-commit agar aturannya ikut, hapus baris di bawah bila tidak mau)
+
+# data pribadi: jangan dipublikasikan ke repo publik
+shots/
+HANDOFF.md

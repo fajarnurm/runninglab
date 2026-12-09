@@ -31,6 +31,21 @@ pub struct AppState {
     pub pending: Mutex<Option<oauth::PendingLogin>>,
 }
 
+/// Chrome mengirim preflight Private Network Access saat halaman HTTPS publik
+/// memanggil http://127.0.0.1. Tanpa header ini, UI di GitHub Pages tidak bisa
+/// menghubungi backend lokal.
+async fn allow_private_network(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let mut res = next.run(req).await;
+    res.headers_mut().insert(
+        axum::http::HeaderName::from_static("access-control-allow-private-network"),
+        axum::http::HeaderValue::from_static("true"),
+    );
+    res
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -111,7 +126,9 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .nest("/api", api)
         .fallback_service(ServeDir::new(&frontend_dir).not_found_service(ServeFile::new(index)))
-        .layer(CorsLayer::permissive());
+        .layer(CorsLayer::permissive())
+        // paling luar, supaya ikut menempel pada respons preflight OPTIONS dari CORS
+        .layer(axum::middleware::from_fn(allow_private_network));
 
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
     tracing::info!("COROS Dash backend di http://{addr}");
