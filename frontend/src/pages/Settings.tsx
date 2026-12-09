@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, apiBase, setApiBase } from "../api";
 import type { AuthStatus } from "../types";
 import { Badge, Card, Loading } from "../components/ui";
 
@@ -9,6 +9,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
   const [busy, setBusy] = useState<string | null>(null);
   const [tools, setTools] = useState<{ name: string; description: string }[] | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
+  const [apiUrl, setApiUrl] = useState(apiBase() || window.location.origin);
 
   const sync = async () => {
     setBusy("sync");
@@ -116,6 +117,30 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
           OAuth 2.0 + PKCE resmi COROS. Password tidak disimpan; hanya token di{" "}
           <code>~/.coros-dash/token.json</code>.
         </p>
+      </Card>
+
+      <Card title="Alamat backend">
+        <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
+          Dashboard ini hanya berkas statis. Semua data diambil dari backend Rust yang Anda jalankan sendiri.
+          Di laptop, alamatnya http://127.0.0.1:8787. Kalau nanti backend dipasang di server lain, isi URL
+          HTTPS-nya di sini.
+        </p>
+        <div className="row">
+          <input
+            value={apiUrl}
+            onChange={(e) => setApiUrl(e.target.value)}
+            placeholder="http://127.0.0.1:8787"
+            style={{ minWidth: 280 }}
+          />
+          <button
+            onClick={() => {
+              setApiBase(apiUrl);
+              window.location.reload();
+            }}
+          >
+            Simpan dan muat ulang
+          </button>
+        </div>
       </Card>
 
       <Card title="Sinkronisasi data">

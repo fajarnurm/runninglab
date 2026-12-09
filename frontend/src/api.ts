@@ -4,9 +4,26 @@ import type { AuthStatus, Recommendation, RouteOut, RunsResp, TrendBucket, Welln
 const RUNTIME_API_BASE = (window as unknown as { __RUNNINGLAB_API__?: string }).__RUNNINGLAB_API__;
 const LOOPBACK = ["127.0.0.1", "localhost", "::1", "[::1]"];
 
+const STORAGE_KEY = "runninglab_api_base";
+
 export function apiBase(): string {
   if (RUNTIME_API_BASE) return RUNTIME_API_BASE.replace(/\/$/, "");
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return saved.replace(/\/$/, "");
+  } catch {
+    // localStorage bisa diblokir, jatuh ke default
+  }
   return LOOPBACK.includes(location.hostname) ? "" : "http://127.0.0.1:8787";
+}
+
+export function setApiBase(url: string): void {
+  try {
+    if (url.trim()) localStorage.setItem(STORAGE_KEY, url.trim().replace(/\/$/, ""));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // abaikan
+  }
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -18,7 +35,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new Error(
-      `Backend lokal tidak terjangkau di ${apiBase() || location.origin}. Jalankan "bash scripts/run.sh" di laptop, lalu muat ulang halaman.`,
+      `Tidak bisa menghubungi ${apiBase() || location.origin}. Penyebab umum: (1) backend belum jalan, jalankan "bash scripts/run.sh"; (2) Chrome memblokir akses jaringan lokal dari halaman HTTPS, izinkan lewat ikon di address bar; (3) alamat backend salah, ubah di menu Koneksi.`,
     );
   }
   const body = await res.json().catch(() => ({}));
