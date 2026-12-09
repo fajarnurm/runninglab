@@ -25,3 +25,7 @@ Thumbs.db
 # data pribadi: jangan dipublikasikan ke repo publik
 shots/
 HANDOFF.md
+
+# Cloudflare wrangler
+worker/.wrangler/
+worker/node_modules/

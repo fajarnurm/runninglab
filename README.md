@@ -1,5 +1,12 @@
 # Fajar's Running Lab
 
+Dashboard latihan lari: frontend statis (React + Vite) dan backend **Cloudflare Worker + D1**
+(TypeScript). Setiap pengunjung login sendiri lewat COROS atau Strava; tidak ada proses yang
+harus dijalankan di laptop.
+
+- Backend aktif: `worker/` - lihat [worker/README.md](worker/README.md)
+- Backend Rust di `backend/` adalah versi lama yang tetap bisa dipakai lokal (arsip/referensi)
+
 Dashboard data lari dari COROS. Backend **Rust (axum)** + frontend **React/Vite**, data diambil lewat
 **MCP resmi COROS** (`https://mcp.coros.com/mcp`) dengan OAuth 2.0 + PKCE.
 
@@ -176,7 +183,8 @@ memakai Strava API v3 dengan aplikasi milik Anda sendiri (satu atlet, read-only)
 
 ## Deploy ke internet
 
-Lihat [deploy/README.md](deploy/README.md). Ringkasnya: image Docker di `backend/Dockerfile`,
+Backend JS di Cloudflare Worker: panduan lengkap ada di [worker/README.md](worker/README.md).
+Cara lama (Docker/Fly/Render untuk backend Rust) ada di [deploy/README.md](deploy/README.md). Ringkasnya: image Docker di `backend/Dockerfile`,
 butuh volume `/data` dan `API_TOKEN`, lalu UI di GitHub Pages diarahkan ke alamat backend itu
 lewat menu Koneksi.
 

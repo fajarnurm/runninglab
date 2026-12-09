@@ -46,7 +46,7 @@ git push "$PUSH_URL" main:main --force --quiet
 # 3. build untuk base /<repo>/
 echo "[deploy] build frontend (base /$REPO_NAME/)"
 cd "$ROOT/frontend"
-MSYS_NO_PATHCONV=1 VITE_BASE="/$REPO_NAME/" npx vite build --outDir dist-pages >/dev/null
+MSYS_NO_PATHCONV=1 VITE_BASE="/$REPO_NAME/" VITE_API_BASE="${VITE_API_BASE:-}"   npx vite build --outDir dist-pages >/dev/null
 touch dist-pages/.nojekyll
 
 # 4. push hasil build ke gh-pages

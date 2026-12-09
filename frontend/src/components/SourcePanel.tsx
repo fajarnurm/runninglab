@@ -64,12 +64,9 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
     setBusy("connect");
     setMsg(null);
     try {
-      const r = await api.stravaAuthUrl();
-      window.open(r.url, "_blank", "noopener");
-      setMsg("Selesaikan izin di tab Strava, lalu kembali ke sini dan klik Muat ulang status.");
+      window.location.href = api.stravaLoginUrl();
     } catch (e) {
       setMsg(`Gagal memulai OAuth Strava: ${(e as Error).message}`);
-    } finally {
       setBusy(null);
     }
   };
@@ -103,6 +100,8 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
     }
   };
 
+  // Backend Worker mengelola kredensial Strava di sisi server.
+  const serverManaged = true;
   const count = (id: string) => info?.sources.find((s) => s.id === id)?.count ?? 0;
   const labelCount = (id: SourceId) =>
     id === "both" ? count("coros") + count("strava") : count(id);
@@ -149,7 +148,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
               {strava.configured && <Badge tone="ok">Kredensial tersimpan</Badge>}
             </div>
 
-            {!strava.configured && (
+            {!strava.configured && !serverManaged && (
               <>
                 <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
                   Buat aplikasi di strava.com/settings/api, lalu isi Authorization Callback Domain
@@ -175,7 +174,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
               </>
             )}
 
-            {strava.configured && (
+            {(strava.configured || serverManaged) && (
               <div className="row" style={{ flexWrap: "wrap", marginBottom: 8 }}>
                 {!strava.connected && (
                   <button className="primary" onClick={() => void connect()} disabled={busy !== null}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, apiBase, apiToken, setApiBase, setApiToken } from "../api";
+import { api, apiBase, apiToken, sessionToken, setApiBase, setApiToken, setSessionToken } from "../api";
 import type { AuthStatus } from "../types";
 import { Badge, Card, Loading } from "../components/ui";
 import SourcePanel from "../components/SourcePanel";
@@ -28,55 +28,47 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
 
   const connect = async () => {
     setBusy("login");
+    setMsg(null);
     try {
       const r = await api.loginStart();
+      setSessionToken(r.session_token);
       setLoginUrl(r.login_url);
       window.open(r.login_url, "_blank", "noopener");
+      let tries = 0;
       const iv = setInterval(async () => {
+        tries += 1;
         try {
-          const p = await api.loginPoll();
+          const p = await api.loginPoll(r.state);
           if (p.status === "connected") {
             clearInterval(iv);
             setBusy(null);
             setLoginUrl(null);
+            setMsg("COROS terhubung.");
             onAuthChange();
           }
-        } catch {
+        } catch (e) {
+          clearInterval(iv);
+          setBusy(null);
+          setMsg(`Login COROS gagal: ${(e as Error).message}`);
+        }
+        if (tries > 100) {
           clearInterval(iv);
           setBusy(null);
         }
-      }, Math.max(2, r.poll_interval_seconds) * 1000);
+      }, Math.max(2, r.interval_seconds) * 1000);
     } catch (e) {
-      setMsg((e as Error).message);
+      setMsg(`Gagal memulai login COROS: ${(e as Error).message}`);
       setBusy(null);
     }
   };
 
-  const logout = async () => {
-    await api.logout();
+  const loginStrava = () => {
+    window.location.href = api.stravaLoginUrl();
+  };
+
+  const logout = async (provider: "coros" | "strava") => {
+    await api.logout(provider);
     onAuthChange();
-  };
-
-  const [elevMsg, setElevMsg] = useState<string | null>(null);
-  const backfillElevation = async () => {
-    setBusy("elev");
-    setElevMsg("Mengambil elevasi sesi (1 request per aktivitas)…");
-    try {
-      let totalUpdated = 0;
-      let remaining = 1;
-      while (remaining > 0) {
-        const r = await api.syncElevation(40);
-        totalUpdated += r.updated;
-        remaining = r.remaining;
-        setElevMsg(`Elevasi: ${totalUpdated} sesi diperbarui · sisa ${remaining}`);
-        if (r.updated === 0 || r.failures > 0) break;
-      }
-      setElevMsg(`Selesai: ${totalUpdated} sesi kini punya data elevasi.`);
-    } catch (e) {
-      setElevMsg(`Gagal: ${(e as Error).message}`);
-    } finally {
-      setBusy(null);
-    }
   };
 
   const loadTools = async () => {
@@ -91,41 +83,70 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
 
   return (
     <div className="stack">
-      <Card title="Koneksi COROS">
-        <div className="row" style={{ marginBottom: 10 }}>
-          {auth?.connected ? <Badge tone="ok">● Terhubung</Badge> : <Badge tone="off">○ Belum terhubung</Badge>}
-          <span className="muted" style={{ fontSize: 12 }}>
-            issuer: {auth?.issuer ?? "–"}
-          </span>
-        </div>
-        <div className="row">
-          {!auth?.connected && (
-            <button onClick={connect} disabled={busy === "login"}>
-              {busy === "login" ? "Menunggu otorisasi…" : "Hubungkan COROS"}
-            </button>
-          )}
-          {auth?.connected && (
-            <button className="ghost" onClick={logout}>
-              Putuskan
-            </button>
-          )}
-          {loginUrl && (
-            <a href={loginUrl} target="_blank" rel="noreferrer" className="login-url">
-              buka link login
-            </a>
-          )}
-        </div>
-        <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
-          OAuth 2.0 + PKCE resmi COROS. Password tidak disimpan; hanya token di{" "}
-          <code>~/.coros-dash/token.json</code>.
+      <Card title="Masuk">
+        <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
+          Setiap pengunjung memakai akun COROS atau Strava miliknya sendiri. Password tidak pernah
+          disimpan; server hanya menyimpan token akses per akun.
         </p>
+
+        <div className="stack" style={{ gap: 12 }}>
+          <div>
+            <div className="row" style={{ marginBottom: 6 }}>
+              <strong style={{ fontSize: 13 }}>COROS</strong>
+              {auth?.providers?.coros?.connected ? (
+                <Badge tone="ok">Terhubung</Badge>
+              ) : (
+                <Badge tone="off">Belum terhubung</Badge>
+              )}
+            </div>
+            <div className="row">
+              {!auth?.providers?.coros?.connected && (
+                <button onClick={connect} disabled={busy === "login"}>
+                  {busy === "login" ? "Menunggu otorisasi…" : "Masuk dengan COROS"}
+                </button>
+              )}
+              {auth?.providers?.coros?.connected && (
+                <button className="ghost" onClick={() => void logout("coros")}>
+                  Putuskan COROS
+                </button>
+              )}
+              {loginUrl && (
+                <a href={loginUrl} target="_blank" rel="noreferrer" className="login-url">
+                  buka link login
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="row" style={{ marginBottom: 6 }}>
+              <strong style={{ fontSize: 13 }}>Strava</strong>
+              {auth?.providers?.strava?.connected ? (
+                <Badge tone="ok">
+                  Terhubung{auth.providers.strava.athlete ? `: ${auth.providers.strava.athlete}` : ""}
+                </Badge>
+              ) : (
+                <Badge tone="off">Belum terhubung</Badge>
+              )}
+            </div>
+            <div className="row">
+              {!auth?.providers?.strava?.connected && (
+                <button onClick={loginStrava}>Masuk dengan Strava</button>
+              )}
+              {auth?.providers?.strava?.connected && (
+                <button className="ghost" onClick={() => void logout("strava")}>
+                  Putuskan Strava
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </Card>
 
       <Card title="Alamat backend">
         <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-          Dashboard ini hanya berkas statis. Semua data diambil dari backend Rust yang Anda jalankan sendiri.
-          Di laptop, alamatnya http://127.0.0.1:8787. Kalau nanti backend dipasang di server lain, isi URL
-          HTTPS-nya di sini.
+          Dashboard ini berkas statis di GitHub Pages. Datanya diambil dari backend Cloudflare Worker.
+          Alamat bawaannya sudah menunjuk ke Worker; ubah hanya bila Anda memakai Worker lain.
         </p>
         <div className="row" style={{ flexWrap: "wrap" }}>
           <input
@@ -167,15 +188,6 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
           </button>
         </div>
         {msg && <p className="muted" style={{ marginBottom: 0 }}>{msg}</p>}
-        <div className="row" style={{ marginTop: 14, borderTop: "1px solid #26304a", paddingTop: 12 }}>
-          <button className="ghost" onClick={backfillElevation} disabled={busy !== null}>
-            {busy === "elev" ? "Mengambil elevasi…" : "Lengkapi elevasi sesi"}
-          </button>
-          <span className="muted" style={{ fontSize: 12 }}>
-            ambil gain/loss tiap aktivitas dari COROS (untuk target vert trail yang akurat)
-          </span>
-        </div>
-        {elevMsg && <p className="muted" style={{ marginBottom: 0 }}>{elevMsg}</p>}
       </Card>
 
       <Card

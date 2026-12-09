@@ -1,7 +1,14 @@
 import type { AuthStatus, Recommendation, RouteOut, RunsResp, TrendBucket, Wellness } from "./types";
 
-/** Backend Rust tidak ikut ke GitHub Pages, jadi UI statis memanggil backend lokal. */
-const RUNTIME_API_BASE = (window as unknown as { __RUNNINGLAB_API__?: string }).__RUNNINGLAB_API__;
+/**
+ * Alamat backend. Urutan prioritas: override runtime (window), nilai build
+ * (VITE_API_BASE), lalu pilihan tersimpan di menu Koneksi, lalu localhost.
+ */
+const BUILD_API_BASE = (
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? ""
+).trim();
+const RUNTIME_API_BASE =
+  (window as unknown as { __RUNNINGLAB_API__?: string }).__RUNNINGLAB_API__ || BUILD_API_BASE;
 const LOOPBACK = ["127.0.0.1", "localhost", "::1", "[::1]"];
 
 const STORAGE_KEY = "runninglab_api_base";
@@ -27,6 +34,24 @@ export function setApiBase(url: string): void {
 }
 
 const TOKEN_KEY = "runninglab_api_token";
+const SESSION_KEY = "runninglab_session";
+
+export function sessionToken(): string {
+  try {
+    return localStorage.getItem(SESSION_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSessionToken(value: string): void {
+  try {
+    if (value) localStorage.setItem(SESSION_KEY, value);
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // abaikan
+  }
+}
 
 export function apiToken(): string {
   try {
@@ -47,7 +72,7 @@ export function setApiToken(token: string): void {
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
-  const token = apiToken();
+  const token = apiToken() || sessionToken();
   try {
     res = await fetch(`${apiBase()}/api${path}`, {
       headers: {
@@ -86,9 +111,21 @@ export const api = {
   health: () => call<{ ok: boolean; version: string }>("/health"),
   authStatus: () => call<AuthStatus>("/auth/status"),
   loginStart: () =>
-    call<{ login_url: string; poll_interval_seconds: number }>("/auth/login/start", { method: "POST" }),
-  loginPoll: () => call<{ status: string }>("/auth/login/poll", { method: "POST" }),
-  logout: () => call<{ connected: boolean }>("/auth/logout", { method: "POST" }),
+    call<{ state: string; login_url: string; interval_seconds: number; session_token: string }>(
+      "/auth/login/start",
+      { method: "POST", body: "{}" },
+    ),
+  loginPoll: (state: string) =>
+    call<{ status: string }>("/auth/login/poll", {
+      method: "POST",
+      body: JSON.stringify({ state }),
+    }),
+  logout: (provider: "coros" | "strava" = "coros") =>
+    call<{ ok: boolean; provider: string }>("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ provider }),
+    }),
+  stravaLoginUrl: () => `${apiBase() || location.origin}/api/strava/login`,
 
   sync: (days: number) =>
     call<{ saved: number; rows_found: number; start: string; end: string }>("/sync", {

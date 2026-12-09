@@ -12,13 +12,13 @@ import Settings from "./pages/Settings";
 
 type Page = "overview" | "runs" | "trends" | "wellness" | "training" | "route" | "settings";
 
-const NAV: { id: Page; label: string; sub: string }[] = [
+const NAV: { id: Page; label: string; sub: string; feature?: string }[] = [
   { id: "overview", label: "Ringkasan", sub: "Kesiapan dan aktivitas terbaru" },
-  { id: "runs", label: "Data Lari", sub: "Filter lari, trail, treadmill" },
-  { id: "trends", label: "Tren", sub: "Harian, mingguan, bulanan, tahunan" },
-  { id: "wellness", label: "Kesehatan", sub: "Tidur, HRV, RHR, VO2max, beban latihan" },
-  { id: "training", label: "Menu Latihan", sub: "Rekomendasi program dari data Anda" },
-  { id: "route", label: "Rute dan Race", sub: "Bedah GPX dan strategi trail race" },
+  { id: "runs", label: "Data Lari", sub: "Filter lari, trail, treadmill", feature: "runs" },
+  { id: "trends", label: "Tren", sub: "Harian, mingguan, bulanan, tahunan", feature: "trends" },
+  { id: "wellness", label: "Kesehatan", sub: "Tidur, HRV, RHR, VO2max, beban latihan", feature: "wellness" },
+  { id: "training", label: "Menu Latihan", sub: "Rekomendasi program dari data Anda", feature: "recommendations" },
+  { id: "route", label: "Rute dan Race", sub: "Bedah GPX dan strategi trail race", feature: "route" },
   { id: "settings", label: "Koneksi", sub: "OAuth COROS, sync, tool MCP" },
 ];
 
@@ -26,6 +26,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("overview");
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [features, setFeatures] = useState<string[] | null>(null);
 
   const refreshAuth = useCallback(() => {
     api
@@ -36,7 +37,16 @@ export default function App() {
 
   useEffect(refreshAuth, [refreshAuth]);
 
-  const active = NAV.find((n) => n.id === page)!;
+  useEffect(() => {
+    api
+      .health()
+      .then((h) => setFeatures((h as { features?: string[] }).features ?? null))
+      .catch(() => setFeatures(null));
+  }, []);
+
+  // Halaman yang belum didukung backend aktif disembunyikan.
+  const nav = NAV.filter((n) => !n.feature || !features || features.includes(n.feature));
+  const active = nav.find((n) => n.id === page) ?? nav[0];
 
   if (!auth && !err) {
     return (
@@ -53,9 +63,8 @@ export default function App() {
           <div className="brand">
             Fajar&apos;s <span>Running Lab</span>
           </div>
-          <div className="brand-sub">Rust · axum · MCP COROS</div>
         </div>
-        {NAV.map((n) => (
+        {nav.map((n) => (
           <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => setPage(n.id)}>
             {n.label}
           </button>

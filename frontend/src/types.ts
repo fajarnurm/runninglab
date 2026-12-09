@@ -1,9 +1,20 @@
+export type ProviderStatus = {
+  connected: boolean;
+  athlete?: string | null;
+  expires_at?: number;
+};
+
 export type AuthStatus = {
   connected: boolean;
   scope?: string;
   expires_at?: number;
   expired?: boolean;
   issuer?: string;
+  user?: string | null;
+  providers?: {
+    coros?: ProviderStatus;
+    strava?: ProviderStatus;
+  };
 };
 
 export type Activity = {
