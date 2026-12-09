@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "./api";
+import type { AuthStatus } from "./types";
+import { Badge, ErrorBox, Loading } from "./components/ui";
+import Overview from "./pages/Overview";
+import Runs from "./pages/Runs";
+import Trends from "./pages/Trends";
+import WellnessPage from "./pages/Wellness";
+import Training from "./pages/Training";
+import RoutePage from "./pages/Route";
+import Settings from "./pages/Settings";
+
+type Page = "overview" | "runs" | "trends" | "wellness" | "training" | "route" | "settings";
+
+const NAV: { id: Page; label: string; sub: string }[] = [
+  { id: "overview", label: "Ringkasan", sub: "Kesiapan dan aktivitas terbaru" },
+  { id: "runs", label: "Data Lari", sub: "Filter lari, trail, treadmill" },
+  { id: "trends", label: "Tren", sub: "Harian, mingguan, bulanan, tahunan" },
+  { id: "wellness", label: "Kesehatan", sub: "Tidur, HRV, RHR, VO2max, beban latihan" },
+  { id: "training", label: "Menu Latihan", sub: "Rekomendasi program dari data Anda" },
+  { id: "route", label: "Rute dan Race", sub: "Bedah GPX dan strategi trail race" },
+  { id: "settings", label: "Koneksi", sub: "OAuth COROS, sync, tool MCP" },
+];
+
+export default function App() {
+  const [page, setPage] = useState<Page>("overview");
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const refreshAuth = useCallback(() => {
+    api
+      .authStatus()
+      .then(setAuth)
+      .catch((e) => setErr((e as Error).message));
+  }, []);
+
+  useEffect(refreshAuth, [refreshAuth]);
+
+  const active = NAV.find((n) => n.id === page)!;
+
+  if (err) return <div style={{ padding: 24 }}><ErrorBox msg={err} onRetry={refreshAuth} /></div>;
+  if (!auth) return <div style={{ padding: 24 }}><Loading label="Menghubungi backend COROS Dash…" /></div>;
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div>
+          <div className="brand">
+            Fajar&apos;s <span>Running Lab</span>
+          </div>
+          <div className="brand-sub">Rust · axum · MCP COROS</div>
+        </div>
+        {NAV.map((n) => (
+          <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => setPage(n.id)}>
+            {n.label}
+          </button>
+        ))}
+        <div className="sidebar-foot">
+          {auth.connected ? auth.issuer ?? "COROS" : "belum terhubung"}
+        </div>
+      </aside>
+
+      <main className="page">
+        <div className="page-head">
+          <div>
+            <h2>{active.label}</h2>
+            <div className="sub">{active.sub}</div>
+          </div>
+          <div style={{ flex: 1 }} />
+          {auth.connected ? <Badge tone="ok">Terhubung COROS</Badge> : <Badge tone="off">Belum terhubung</Badge>}
+        </div>
+
+        {!auth.connected && page !== "settings" ? (
+          <div className="card">
+            <h3>Hubungkan COROS dulu</h3>
+            <p className="muted">
+              Dashboard butuh token OAuth COROS. Buka menu <b>Koneksi</b> untuk login, lalu jalankan Sync.
+            </p>
+            <button onClick={() => setPage("settings")}>Buka Koneksi</button>
+          </div>
+        ) : (
+          <>
+            {page === "overview" && <Overview onGoto={(p) => setPage(p as Page)} />}
+            {page === "runs" && <Runs />}
+            {page === "trends" && <Trends />}
+            {page === "wellness" && <WellnessPage />}
+            {page === "training" && <Training />}
+            {page === "route" && <RoutePage />}
+            {page === "settings" && <Settings auth={auth} onAuthChange={refreshAuth} />}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

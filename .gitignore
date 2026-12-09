@@ -1,0 +1,22 @@
+# build
+backend/target/
+build-tmp/
+logs/*.log
+node_modules/
+frontend/dist/
+
+# runtime data
+*.sqlite
+*.tmp
+
+# toolchain lokal (besar, jangan di-commit)
+tools/mingw/
+tools/winlibs/
+tools/zig/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+
+# antislop skill asli tidak perlu ikut kalau folder agent diabaikan
+# (folder .pi/.claude/.codex tetap di-commit agar aturannya ikut, hapus baris di bawah bila tidak mau)
