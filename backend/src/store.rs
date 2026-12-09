@@ -21,7 +21,14 @@ pub struct StoredActivity {
     /// true = sudah pernah dicek ke COROS (walau aktivitasnya tidak punya data elevasi)
     #[serde(default)]
     pub elev_checked: bool,
+    /// asal data: "coros" atau "strava"
+    #[serde(default = "default_source")]
+    pub source: String,
     pub synced_at: String,
+}
+
+fn default_source() -> String {
+    "coros".into()
 }
 
 pub struct Store {
@@ -49,11 +56,15 @@ impl Store {
         Ok(())
     }
 
-    /// Simpan/ubah banyak aktivitas sekaligus (dedupe berdasarkan label_id).
+    /// Simpan/ubah banyak aktivitas sekaligus (dedupe berdasarkan source + label_id).
     pub fn upsert(&mut self, rows: Vec<StoredActivity>) -> Result<usize> {
         let mut changed = 0usize;
         for row in rows {
-            match self.items.iter_mut().find(|a| a.label_id == row.label_id) {
+            match self
+                .items
+                .iter_mut()
+                .find(|a| a.label_id == row.label_id && a.source == row.source)
+            {
                 Some(existing) => *existing = row,
                 None => self.items.push(row),
             }
@@ -68,6 +79,49 @@ impl Store {
         self.items.clone()
     }
 
+    /// Jumlah aktivitas per sumber data.
+    pub fn counts(&self) -> (usize, usize) {
+        let coros = self.items.iter().filter(|a| a.source == "coros").count();
+        let strava = self.items.iter().filter(|a| a.source == "strava").count();
+        (coros, strava)
+    }
+
+    /// Aktivitas menurut pilihan sumber: "coros", "strava", atau "both".
+    /// Untuk "both", sesi yang sama di dua sumber digabung sekali (COROS diutamakan).
+    pub fn view(&self, active: &str) -> Vec<StoredActivity> {
+        let mut rows: Vec<StoredActivity> = match active {
+            "strava" => self
+                .items
+                .iter()
+                .filter(|a| a.source == "strava")
+                .cloned()
+                .collect(),
+            "both" => self.items.clone(),
+            _ => self
+                .items
+                .iter()
+                .filter(|a| a.source == "coros")
+                .cloned()
+                .collect(),
+        };
+        if active == "both" {
+            rows.sort_by(|a, b| {
+                // COROS lebih dulu supaya versi COROS yang bertahan saat duplikat
+                a.source
+                    .cmp(&b.source)
+                    .then_with(|| b.date.cmp(&a.date))
+            });
+            let mut seen: std::collections::HashSet<(String, i64)> =
+                std::collections::HashSet::new();
+            rows.retain(|a| {
+                let key = (a.date.clone(), (a.distance_km * 10.0).round() as i64);
+                seen.insert(key)
+            });
+        }
+        rows.sort_by(|a, b| b.date.cmp(&a.date));
+        rows
+    }
+
     pub fn list(&self, limit: usize) -> Vec<StoredActivity> {
         self.items.iter().take(limit).cloned().collect()
     }
@@ -77,11 +131,14 @@ impl Store {
     }
 
     pub fn summary(&self, days: i64) -> Summary {
+        Self::summary_of(&self.items, days)
+    }
+
+    pub fn summary_of(items: &[StoredActivity], days: i64) -> Summary {
         let cutoff = (chrono::Local::now() - chrono::Duration::days(days))
             .format("%Y-%m-%d")
             .to_string();
-        let recent: Vec<&StoredActivity> = self
-            .items
+        let recent: Vec<&StoredActivity> = items
             .iter()
             .filter(|a| a.date.as_str() >= cutoff.as_str())
             .collect();
@@ -152,4 +209,67 @@ pub struct WeekBucket {
     pub runs: i64,
     pub km: f64,
     pub seconds: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(id: &str, source: &str, date: &str, km: f64) -> StoredActivity {
+        StoredActivity {
+            label_id: id.into(),
+            sport_type: 100,
+            date: date.into(),
+            sport: "Outdoor Run".into(),
+            distance_km: km,
+            duration_sec: 1800,
+            pace_sec_per_km: 500.0,
+            avg_hr: Some(150),
+            calories: None,
+            gain_m: Some(10),
+            loss_m: Some(10),
+            elev_checked: true,
+            source: source.into(),
+            synced_at: "2026-12-09 10:00:00".into(),
+        }
+    }
+
+    fn store_with(rows: Vec<StoredActivity>) -> Store {
+        Store {
+            path: std::path::PathBuf::from("/tmp/unused-store-test.json"),
+            items: rows,
+        }
+    }
+
+    #[test]
+    fn filter_per_sumber() {
+        let s = store_with(vec![
+            row("1", "coros", "2026-12-08", 5.0),
+            row("strava-9", "strava", "2026-12-07", 8.0),
+            row("strava-10", "strava", "2026-12-09", 10.0),
+        ]);
+        assert_eq!(s.view("coros").len(), 1);
+        assert_eq!(s.view("strava").len(), 2);
+        assert_eq!(s.counts(), (1, 2));
+    }
+
+    #[test]
+    fn both_menggabung_tanpa_dobel() {
+        let s = store_with(vec![
+            row("1", "coros", "2026-12-08", 5.0),
+            row("strava-9", "strava", "2026-12-08", 5.0),
+            row("strava-10", "strava", "2026-12-09", 10.0),
+        ]);
+        let both = s.view("both");
+        assert_eq!(both.len(), 2, "sesi dobel harus jadi satu");
+        let dup = both.iter().find(|a| a.date == "2026-12-08").unwrap();
+        assert_eq!(dup.source, "coros", "COROS diutamakan");
+    }
+
+    #[test]
+    fn upsert_tidak_menimpa_lintas_sumber() {
+        let mut s = store_with(vec![row("1", "coros", "2026-12-08", 5.0)]);
+        s.upsert(vec![row("1", "strava", "2026-12-08", 5.0)]).unwrap();
+        assert_eq!(s.len(), 2, "id sama beda sumber = dua baris");
+    }
 }

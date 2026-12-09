@@ -6,6 +6,7 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use axum::response::IntoResponse;
 use tower_http::{
     cors::CorsLayer,
     services::{ServeDir, ServeFile},
@@ -18,6 +19,7 @@ mod parsers;
 mod plan;
 mod route;
 mod store;
+mod strava;
 
 pub struct AppState {
     pub http: reqwest::Client,
@@ -29,6 +31,46 @@ pub struct AppState {
     pub data_dir: std::path::PathBuf,
     pub store: Mutex<store::Store>,
     pub pending: Mutex<Option<oauth::PendingLogin>>,
+    /// redirect URI OAuth Strava (harus sama persis dengan yang didaftarkan di Strava)
+    pub strava_redirect: String,
+    /// state OAuth Strava yang sedang menunggu callback
+    pub strava_state: Mutex<Option<String>>,
+    /// bila diisi (env API_TOKEN), semua /api wajib header Authorization: Bearer <token>
+    pub api_token: Option<String>,
+}
+
+/// Penjaga sederhana untuk backend yang dipasang di internet. Bila API_TOKEN
+/// tidak diisi, penjaga ini tidak berlaku (pemakaian lokal tetap tanpa token).
+async fn guard_api_token(
+    axum::extract::State(state): axum::extract::State<Arc<AppState>>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let Some(expected) = state.api_token.as_deref() else {
+        return next.run(req).await;
+    };
+    let path = req.uri().path().to_string();
+    let open = path == "/api/health" || path == "/api/strava/callback";
+    if open {
+        return next.run(req).await;
+    }
+    let sent = req
+        .headers()
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .unwrap_or("");
+    if sent == expected {
+        next.run(req).await
+    } else {
+        (
+            axum::http::StatusCode::UNAUTHORIZED,
+            axum::Json(serde_json::json!({
+                "error": "Token backend tidak cocok. Isi token di menu Koneksi > Alamat backend."
+            })),
+        )
+            .into_response()
+    }
 }
 
 /// Chrome mengirim preflight Private Network Access saat halaman HTTPS publik
@@ -61,11 +103,18 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or_else(|_| "http://127.0.0.1:43123/callback".into());
     let port: u16 = std::env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8787);
     let frontend_dir = std::env::var("FRONTEND_DIR").unwrap_or_else(|_| "../frontend/dist".into());
+    let strava_redirect = std::env::var("STRAVA_REDIRECT_URI")
+        .unwrap_or_else(|_| format!("http://127.0.0.1:{port}/api/strava/callback"));
 
-    let home = std::env::var("USERPROFILE")
-        .or_else(|_| std::env::var("HOME"))
-        .context("folder home tidak ditemukan")?;
-    let data_dir = std::path::PathBuf::from(home).join(".coros-dash");
+    let data_dir = match std::env::var("DATA_DIR") {
+        Ok(dir) if !dir.trim().is_empty() => std::path::PathBuf::from(dir),
+        _ => {
+            let home = std::env::var("USERPROFILE")
+                .or_else(|_| std::env::var("HOME"))
+                .context("folder home tidak ditemukan")?;
+            std::path::PathBuf::from(home).join(".coros-dash")
+        }
+    };
 
     let http = reqwest::Client::builder()
         .user_agent("coros-dash/0.1")
@@ -94,6 +143,9 @@ async fn main() -> anyhow::Result<()> {
         data_dir,
         store: Mutex::new(store),
         pending: Mutex::new(None),
+        strava_redirect,
+        strava_state: Mutex::new(None),
+        api_token: std::env::var("API_TOKEN").ok().filter(|t| !t.trim().is_empty()),
     });
 
     let api = Router::new()
@@ -119,7 +171,14 @@ async fn main() -> anyhow::Result<()> {
         )
         .route("/sync/elevation", post(api::sync_elevation))
         .route("/schedule", post(api::schedule_create))
-        .route("/schedule/list", get(api::schedule_list))
+        .route("/schedule/list", get(api::schedule_list)             )
+        .route("/source", get(api::source_get).post(api::source_set))
+        .route("/strava/status", get(api::strava_status_h))
+        .route("/strava/config", post(api::strava_config))
+        .route("/strava/auth/url", get(api::strava_auth_url))
+        .route("/strava/callback", get(api::strava_callback))
+        .route("/strava/logout", post(api::strava_logout))
+        .route("/strava/sync", post(api::strava_sync))
         .with_state(state.clone());
 
     let index = format!("{frontend_dir}/index.html");
@@ -128,9 +187,17 @@ async fn main() -> anyhow::Result<()> {
         .fallback_service(ServeDir::new(&frontend_dir).not_found_service(ServeFile::new(index)))
         .layer(CorsLayer::permissive())
         // paling luar, supaya ikut menempel pada respons preflight OPTIONS dari CORS
-        .layer(axum::middleware::from_fn(allow_private_network));
+        .layer(axum::middleware::from_fn(allow_private_network))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            guard_api_token,
+        ));
 
-    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    let host: std::net::IpAddr = std::env::var("BIND_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1".into())
+        .parse()
+        .unwrap_or(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST));
+    let addr = std::net::SocketAddr::new(host, port);
     tracing::info!("COROS Dash backend di http://{addr}");
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(listener, app).await?;

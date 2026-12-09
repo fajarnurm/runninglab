@@ -126,6 +126,14 @@ dan URL MCP.
 | GET | `/api/trends?granularity=&kind=&periods=` | bucket hari/minggu/bulan/tahun |
 | GET | `/api/wellness` | tidur, HRV, RHR, stress, load, VO2max, recovery (8 tool MCP) |
 | GET | `/api/recommendations?goal=` | program latihan dari data (vo2max/trail/threshold/aerobic) |
+| GET | `/api/source` | pilihan sumber aktif + jumlah per sumber |
+| POST | `/api/source` | `{source:"coros"\|"strava"\|"both"}` |
+| GET | `/api/strava/status` | terkonfigurasi/terhubung/atlet/redirect |
+| POST | `/api/strava/config` | `{client_id, client_secret}` (disimpan di `~/.coros-dash/strava_app.json`) |
+| GET | `/api/strava/auth/url` | URL otorisasi Strava (state OAuth dibuat baru) |
+| GET | `/api/strava/callback` | callback OAuth Strava, menukar `code` menjadi token |
+| POST | `/api/strava/logout` | hapus token Strava lokal |
+| POST | `/api/strava/sync` | `{days}` tarik aktivitas Strava ke cache (`source="strava"`) |
 | POST | `/api/route/analyse` | `{points: [[lat,lon,ele,time]], target_sec?, target_pace?}` (atau `gpx` mentah) → analisis rute + strategi race. Body limit 32 MB, browser mengirim maks 15.000 titik |
 
 ## Konfigurasi (env)
@@ -135,8 +143,42 @@ dan URL MCP.
 | `COROS_ISSUER` | `https://mcp.coros.com` (gateway) |
 | `COROS_REDIRECT_URI` | `http://127.0.0.1:43123/callback` |
 | `PORT` | `8787` |
+| `BIND_ADDR` | `127.0.0.1` (pakai `0.0.0.0` di container) |
+| `DATA_DIR` | `%USERPROFILE%\.coros-dash` (token + cache); di container `/data` |
+| `API_TOKEN` | kosong. Bila diisi, semua `/api` wajib `Authorization: Bearer <token>` |
+| `STRAVA_REDIRECT_URI` | `http://127.0.0.1:<PORT>/api/strava/callback` |
 | `FRONTEND_DIR` | `../frontend/dist` |
 | `RUST_LOG` | `info,coros_dash=debug` |
+
+## Sumber data: COROS dan Strava
+
+Semua halaman mengikuti satu pilihan di menu **Koneksi > Sumber data**:
+
+- **COROS** (default): hanya aktivitas dari cache COROS.
+- **Strava**: hanya aktivitas hasil sinkron Strava.
+- **Keduanya**: digabung; sesi dengan tanggal dan jarak sama hanya dihitung sekali
+  (versi COROS yang dipakai, karena membawa data elevasi dan detail lap).
+
+### Menyiapkan Strava (sekali saja)
+
+1. Buka https://www.strava.com/settings/api, buat aplikasi.
+2. Isi **Authorization Callback Domain** dengan `127.0.0.1` (lokal) atau domain backend Anda.
+3. Salin **Client ID** dan **Client Secret** ke menu Koneksi > Strava, klik Simpan kredensial.
+4. Klik **Hubungkan Strava**, setujui izin `activity:read_all`.
+5. Kembali ke dashboard, klik **Sinkron Strava**.
+
+Scope yang dipakai: `read,activity:read_all` (hanya baca). Token disimpan di
+`~/.coros-dash/strava_token.json` dan diperbarui otomatis sebelum kedaluwarsa.
+
+Catatan: Strava resmi menyediakan MCP sendiri (`https://mcp.strava.com/mcp`), tetapi hanya
+untuk pelanggan Strava berbayar dan ditujukan untuk asisten seperti Claude/Gemini. Dashboard ini
+memakai Strava API v3 dengan aplikasi milik Anda sendiri (satu atlet, read-only).
+
+## Deploy ke internet
+
+Lihat [deploy/README.md](deploy/README.md). Ringkasnya: image Docker di `backend/Dockerfile`,
+butuh volume `/data` dan `API_TOKEN`, lalu UI di GitHub Pages diarahkan ke alamat backend itu
+lewat menu Koneksi.
 
 ## Catatan
 

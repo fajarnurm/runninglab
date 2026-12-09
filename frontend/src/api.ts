@@ -26,11 +26,34 @@ export function setApiBase(url: string): void {
   }
 }
 
+const TOKEN_KEY = "runninglab_api_token";
+
+export function apiToken(): string {
+  try {
+    return localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setApiToken(token: string): void {
+  try {
+    if (token.trim()) localStorage.setItem(TOKEN_KEY, token.trim());
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // abaikan
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
+  const token = apiToken();
   try {
     res = await fetch(`${apiBase()}/api${path}`, {
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       ...init,
     });
   } catch {
@@ -42,6 +65,22 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error((body as any)?.error ?? `HTTP ${res.status}`);
   return body as T;
 }
+
+export type SourceId = "coros" | "strava" | "both";
+
+export type SourceInfo = {
+  active: SourceId;
+  sources: { id: string; label: string; connected: boolean; count: number }[];
+};
+
+export type StravaStatus = {
+  configured: boolean;
+  connected: boolean;
+  athlete: string | null;
+  expires_at: number | null;
+  redirect_uri: string;
+  scope: string;
+};
 
 export const api = {
   health: () => call<{ ok: boolean; version: string }>("/health"),
@@ -88,6 +127,26 @@ export const api = {
   scheduleList: () => call<{ start: string; end: string; schedule: string }>("/schedule/list"),
 
   tools: () => call<{ count: number; tools: { name: string; description: string }[] }>("/tools"),
+
+  source: () => call<SourceInfo>("/source"),
+  setSource: (source: SourceId) =>
+    call<{ ok: boolean; active: SourceId }>("/source", {
+      method: "POST",
+      body: JSON.stringify({ source }),
+    }),
+  stravaStatus: () => call<StravaStatus>("/strava/status"),
+  stravaConfig: (client_id: string, client_secret: string) =>
+    call<{ ok: boolean }>("/strava/config", {
+      method: "POST",
+      body: JSON.stringify({ client_id, client_secret }),
+    }),
+  stravaAuthUrl: () => call<{ url: string; redirect_uri: string }>("/strava/auth/url"),
+  stravaLogout: () => call<{ ok: boolean }>("/strava/logout", { method: "POST" }),
+  stravaSync: (days = 730) =>
+    call<{ ok: boolean; fetched: number; saved: number; days: number; athlete?: string | null }>(
+      "/strava/sync",
+      { method: "POST", body: JSON.stringify({ days }) },
+    ),
 };
 
 export const fmtDuration = (sec: number) => {

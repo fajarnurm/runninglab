@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { api, apiBase, setApiBase } from "../api";
+import { api, apiBase, apiToken, setApiBase, setApiToken } from "../api";
 import type { AuthStatus } from "../types";
 import { Badge, Card, Loading } from "../components/ui";
+import SourcePanel from "../components/SourcePanel";
 
 export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | null; onAuthChange: () => void }) {
   const [days, setDays] = useState("365");
@@ -10,6 +11,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
   const [tools, setTools] = useState<{ name: string; description: string }[] | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [apiUrl, setApiUrl] = useState(apiBase() || window.location.origin);
+  const [apiKey, setApiKey] = useState(apiToken());
 
   const sync = async () => {
     setBusy("sync");
@@ -125,16 +127,23 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
           Di laptop, alamatnya http://127.0.0.1:8787. Kalau nanti backend dipasang di server lain, isi URL
           HTTPS-nya di sini.
         </p>
-        <div className="row">
+        <div className="row" style={{ flexWrap: "wrap" }}>
           <input
             value={apiUrl}
             onChange={(e) => setApiUrl(e.target.value)}
             placeholder="http://127.0.0.1:8787"
             style={{ minWidth: 280 }}
           />
+          <input
+            value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)}
+            placeholder="Token backend (opsional)"
+            type="password"
+          />
           <button
             onClick={() => {
               setApiBase(apiUrl);
+              setApiToken(apiKey);
               window.location.reload();
             }}
           >
@@ -142,6 +151,8 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
           </button>
         </div>
       </Card>
+
+      <SourcePanel onChanged={() => window.location.reload()} />
 
       <Card title="Sinkronisasi data">
         <div className="row">

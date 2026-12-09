@@ -34,6 +34,35 @@ impl IntoResponse for ApiError {
 
 type ApiResult = Result<Json<Value>, ApiError>;
 
+// ---------- pilihan sumber data (COROS / Strava) ----------
+
+fn settings_path(dir: &std::path::Path) -> std::path::PathBuf {
+    dir.join("settings.json")
+}
+
+/// "coros" (default), "strava", atau "both".
+pub fn active_source(dir: &std::path::Path) -> String {
+    let raw = std::fs::read_to_string(settings_path(dir)).unwrap_or_default();
+    let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+    match value.get("source").and_then(|s| s.as_str()) {
+        Some("strava") => "strava".into(),
+        Some("both") => "both".into(),
+        _ => "coros".into(),
+    }
+}
+
+fn save_source(dir: &std::path::Path, source: &str) -> anyhow::Result<()> {
+    let body = serde_json::json!({ "source": source });
+    std::fs::write(settings_path(dir), serde_json::to_vec_pretty(&body)?)?;
+    Ok(())
+}
+
+fn view_rows(st: &AppState) -> Vec<store::StoredActivity> {
+    let active = active_source(&st.data_dir);
+    let view = st.store.lock().unwrap().view(&active);
+    view
+}
+
 /// Ambil token valid (refresh otomatis bila kedaluwarsa).
 async fn ensure_token(st: &AppState) -> anyhow::Result<oauth::TokenSet> {
     let mut token = oauth::load_token(&st.data_dir)
@@ -257,6 +286,7 @@ pub async fn sync(State(st): St, Json(req): Json<SyncReq>) -> ApiResult {
             gain_m: r.gain_m,
             loss_m: r.loss_m,
             elev_checked: false,
+            source: "coros".into(),
             synced_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
         });
     }
@@ -436,8 +466,9 @@ pub struct SummaryQuery {
 
 pub async fn summary(State(st): St, Query(q): Query<SummaryQuery>) -> ApiResult {
     let days = q.days.unwrap_or(28).clamp(1, 730);
-    let s = st.store.lock().unwrap().summary(days);
-    Ok(Json(json!({ "days": days, "summary": s })))
+    let rows = view_rows(&st);
+    let s = store::Store::summary_of(&rows, days);
+    Ok(Json(json!({ "days": days, "summary": s, "source": active_source(&st.data_dir) })))
 }
 
 #[derive(Deserialize)]
@@ -446,9 +477,23 @@ pub struct StoredQuery {
 }
 
 pub async fn stored(State(st): St, Query(q): Query<StoredQuery>) -> ApiResult {
-    let conn = st.store.lock().unwrap();
-    let rows = conn.list(q.limit.unwrap_or(50).clamp(1, 500) as usize);
-    Ok(Json(json!({ "rows": rows, "total_cached": conn.len() })))
+    let active = active_source(&st.data_dir);
+    let limit = q.limit.unwrap_or(50).clamp(1, 500) as usize;
+    let (counts, total_cached, total_view, rows) = {
+        let conn = st.store.lock().unwrap();
+        let counts = conn.counts();
+        let total_cached = conn.len();
+        let view = conn.view(&active);
+        let total_view = view.len();
+        (counts, total_cached, total_view, view.into_iter().take(limit).collect::<Vec<_>>())
+    };
+    Ok(Json(json!({
+        "rows": rows,
+        "total_cached": total_cached,
+        "total_view": total_view,
+        "source": active,
+        "counts": { "coros": counts.0, "strava": counts.1 },
+    })))
 }
 
 // ---------- parsing output teks MCP ----------
@@ -763,7 +808,7 @@ pub async fn trends(State(st): St, Query(q): Query<TrendsQuery>) -> ApiResult {
     let kind = q.kind.unwrap_or_else(|| "run".into());
     let gran = q.granularity.unwrap_or_else(|| "week".into());
     let periods = q.periods.unwrap_or(12).clamp(1, 60);
-    let rows = st.store.lock().unwrap().all();
+    let rows = view_rows(&st);
 
     let mut buckets: std::collections::BTreeMap<String, (i64, f64, i64, f64, f64, f64, f64)> =
         Default::default();
@@ -891,7 +936,7 @@ pub struct RecommendQuery {
 
 pub async fn recommendations(State(st): St, Query(q): Query<RecommendQuery>) -> ApiResult {
     let goal = q.goal.unwrap_or_else(|| "aerobic".into());
-    let rows = st.store.lock().unwrap().all();
+    let rows = view_rows(&st);
     let stats = stats_from(&rows);
 
     let c = client(&st).await?;
@@ -955,5 +1000,149 @@ pub async fn route_analyse(Json(req): Json<RouteReq>) -> ApiResult {
             "splits": a.splits.iter().map(|s| json!({"km": s.km, "gain_m": s.gain_m, "loss_m": s.loss_m, "grade_pct": s.grade_pct})).collect::<Vec<_>>(),
         },
         "strategy": strat,
+    })))
+}
+
+// ---------- pilihan sumber data + Strava ----------
+
+use crate::strava;
+
+pub async fn source_get(State(st): St) -> ApiResult {
+    let active = active_source(&st.data_dir);
+    let (coros_count, strava_count) = st.store.lock().unwrap().counts();
+    let coros_connected = oauth::load_token(&st.data_dir).is_some();
+    let sv = strava::status(&st.data_dir, &st.strava_redirect);
+    Ok(Json(json!({
+        "active": active,
+        "sources": [
+            { "id": "coros", "label": "COROS", "connected": coros_connected, "count": coros_count },
+            { "id": "strava", "label": "Strava", "connected": sv.connected, "count": strava_count }
+        ]
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct SourceReq {
+    pub source: String,
+}
+
+pub async fn source_set(State(st): St, Json(req): Json<SourceReq>) -> ApiResult {
+    let chosen = match req.source.as_str() {
+        "coros" | "strava" | "both" => req.source.clone(),
+        other => return Err(ApiError(anyhow::anyhow!("sumber tidak dikenal: {other}"))),
+    };
+    save_source(&st.data_dir, &chosen)?;
+    Ok(Json(json!({ "ok": true, "active": chosen })))
+}
+
+pub async fn strava_status_h(State(st): St) -> ApiResult {
+    let status = strava::status(&st.data_dir, &st.strava_redirect);
+    Ok(Json(serde_json::to_value(status)?))
+}
+
+#[derive(Deserialize)]
+pub struct StravaConfigReq {
+    pub client_id: String,
+    pub client_secret: String,
+}
+
+pub async fn strava_config(State(st): St, Json(req): Json<StravaConfigReq>) -> ApiResult {
+    let app = strava::StravaApp {
+        client_id: req.client_id.trim().to_string(),
+        client_secret: req.client_secret.trim().to_string(),
+    };
+    if app.client_id.is_empty() || app.client_secret.is_empty() {
+        return Err(ApiError(anyhow::anyhow!("Client ID dan Client Secret wajib diisi")));
+    }
+    strava::save_app(&st.data_dir, &app)?;
+    let status = strava::status(&st.data_dir, &st.strava_redirect);
+    Ok(Json(json!({ "ok": true, "status": status })))
+}
+
+pub async fn strava_auth_url(State(st): St) -> ApiResult {
+    let app = strava::load_app(&st.data_dir);
+    if app.client_id.trim().is_empty() || app.client_secret.trim().is_empty() {
+        return Err(ApiError(anyhow::anyhow!(
+            "Isi Client ID dan Client Secret Strava lebih dulu (strava.com/settings/api)"
+        )));
+    }
+    let state = format!("{:016x}", rand::random::<u64>());
+    *st.strava_state.lock().unwrap() = Some(state.clone());
+    Ok(Json(json!({
+        "url": strava::authorize_url(&app, &st.strava_redirect, &state),
+        "redirect_uri": st.strava_redirect,
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct StravaCallbackQuery {
+    pub code: Option<String>,
+    pub state: Option<String>,
+    pub error: Option<String>,
+    pub scope: Option<String>,
+}
+
+pub async fn strava_callback(State(st): St, Query(q): Query<StravaCallbackQuery>) -> Response {
+    let page = |ok: bool, msg: String| {
+        axum::response::Html(strava::callback_page(ok, &msg)).into_response()
+    };
+
+    if let Some(err) = q.error {
+        return page(false, format!("Strava menolak permintaan: {err}"));
+    }
+    let (Some(code), Some(state)) = (q.code, q.state) else {
+        return page(false, "Parameter code/state tidak lengkap.".into());
+    };
+    let expected = st.strava_state.lock().unwrap().clone();
+    if expected.as_deref() != Some(state.as_str()) {
+        return page(false, "State OAuth tidak cocok. Ulangi dari menu Koneksi.".into());
+    }
+    if let Some(scope) = &q.scope {
+        if !scope.contains("activity:read") {
+            return page(
+                false,
+                "Izin activity:read tidak diberikan, jadi aktivitas tidak bisa dibaca.".into(),
+            );
+        }
+    }
+
+    let app = strava::load_app(&st.data_dir);
+    match strava::exchange_code(&st.http, &app, &code).await {
+        Ok(token) => {
+            let name = token.athlete_name.clone().unwrap_or_else(|| "atlet Strava".into());
+            if let Err(e) = strava::save_token(&st.data_dir, &token) {
+                return page(false, format!("Token diterima tapi gagal disimpan: {e:#}"));
+            }
+            *st.strava_state.lock().unwrap() = None;
+            page(true, format!("Terhubung sebagai {name}. Sinkronkan data dari menu Koneksi."))
+        }
+        Err(e) => page(false, format!("{e:#}")),
+    }
+}
+
+pub async fn strava_logout(State(st): St) -> ApiResult {
+    strava::clear_token(&st.data_dir)?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Deserialize)]
+pub struct StravaSyncReq {
+    pub days: Option<i64>,
+}
+
+pub async fn strava_sync(State(st): St, Json(req): Json<StravaSyncReq>) -> ApiResult {
+    let days = req.days.unwrap_or(730).clamp(1, 1460);
+    let token = strava::valid_token(&st.http, &st.data_dir).await?;
+    let after = chrono::Utc::now().timestamp() - days * 86_400;
+    let raw = strava::fetch_activities(&st.http, &token, after, 10).await?;
+    let rows: Vec<store::StoredActivity> = raw.iter().filter_map(strava::map_activity).collect();
+    let count = rows.len();
+    let saved = st.store.lock().unwrap().upsert(rows)?;
+    Ok(Json(json!({
+        "ok": true,
+        "fetched": count,
+        "saved": saved,
+        "days": days,
+        "athlete": token.athlete_name,
     })))
 }

@@ -1,0 +1,39 @@
+# Deploy backend Fajar's Running Lab ke Fly.io (https://fly.io)
+#
+#   fly launch --no-deploy --name runninglab-api --dockerfile backend/Dockerfile
+#   fly volumes create runninglab_data --size 1 --region sin
+#   fly secrets set API_TOKEN=<rahasia> STRAVA_REDIRECT_URI=https://runninglab-api.fly.dev/api/strava/callback
+#   fly deploy
+app = "runninglab-api"
+primary_region = "sin"
+
+[build]
+  dockerfile = "../backend/Dockerfile"
+
+[env]
+  PORT = "8080"
+  BIND_ADDR = "0.0.0.0"
+  DATA_DIR = "/data"
+  FRONTEND_DIR = "/app/web"
+
+[[mounts]]
+  source = "runninglab_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  path = "/api/health"
+  timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,35 @@
+# Deploy backend Fajar's Running Lab ke Render (https://render.com)
+#
+# Cara pakai:
+#   1. Push repo ini ke GitHub (sudah ada: fajarnurm/runninglab).
+#   2. Render > New > Blueprint > pilih repo > Render membaca berkas ini.
+#   3. Isi API_TOKEN (rahasia bebas) dan STRAVA_REDIRECT_URI setelah domain jadi.
+#
+# Catatan: token COROS/Strava tersimpan di volume /data, jadi butuh disk.
+services:
+  - type: web
+    name: runninglab-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: BIND_ADDR
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /data
+      - key: API_TOKEN
+        sync: false
+      # Ganti dengan domain Render Anda setelah service dibuat.
+      - key: STRAVA_REDIRECT_URI
+        sync: false
+      # OAuth COROS memakai port callback lokal; untuk server, lihat deploy/README.md
+      - key: COROS_REDIRECT_URI
+        sync: false
+    disk:
+      name: runninglab-data
+      mountPath: /data
+      sizeGB: 1
