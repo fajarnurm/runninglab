@@ -38,8 +38,13 @@ export default function App() {
 
   const active = NAV.find((n) => n.id === page)!;
 
-  if (err) return <div style={{ padding: 24 }}><ErrorBox msg={err} onRetry={refreshAuth} /></div>;
-  if (!auth) return <div style={{ padding: 24 }}><Loading label="Menghubungi backend COROS Dash…" /></div>;
+  if (!auth && !err) {
+    return (
+      <div style={{ padding: 24 }}>
+        <Loading label="Menghubungi backend Fajar's Running Lab…" />
+      </div>
+    );
+  }
 
   return (
     <div className="shell">
@@ -56,7 +61,7 @@ export default function App() {
           </button>
         ))}
         <div className="sidebar-foot">
-          {auth.connected ? auth.issuer ?? "COROS" : "belum terhubung"}
+          {auth?.connected ? auth.issuer ?? "COROS" : "belum terhubung"}
         </div>
       </aside>
 
@@ -67,10 +72,18 @@ export default function App() {
             <div className="sub">{active.sub}</div>
           </div>
           <div style={{ flex: 1 }} />
-          {auth.connected ? <Badge tone="ok">Terhubung COROS</Badge> : <Badge tone="off">Belum terhubung</Badge>}
+          {auth?.connected ? <Badge tone="ok">Terhubung COROS</Badge> : <Badge tone="off">Belum terhubung</Badge>}
         </div>
 
-        {!auth.connected && page !== "settings" ? (
+        {err && (
+          <div style={{ marginBottom: 16 }}>
+            <ErrorBox msg={err} onRetry={refreshAuth} />
+          </div>
+        )}
+
+        {err ? (
+          <Settings auth={auth ?? { connected: false }} onAuthChange={refreshAuth} />
+        ) : !auth?.connected && page !== "settings" ? (
           <div className="card">
             <h3>Hubungkan COROS dulu</h3>
             <p className="muted">
