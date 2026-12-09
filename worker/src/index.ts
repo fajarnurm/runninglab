@@ -4,6 +4,9 @@ import { McpClient } from "./mcp";
 import * as coros from "./coros";
 import * as strava from "./strava";
 import { parseRecords, toActivity } from "./parsers";
+import * as health from "./health";
+import * as plan from "./plan";
+import * as route from "./route";
 import * as store from "./store";
 
 export interface Env {
@@ -194,7 +197,17 @@ async function handle(req: Request, env: Env): Promise<Response> {
       ok: true,
       service: "runninglab-worker",
       mcp: env.MCP_URL,
-      features: ["activities", "runs", "trends", "source", "coros", "strava"],
+      features: [
+        "activities",
+        "runs",
+        "trends",
+        "wellness",
+        "recommendations",
+        "route",
+        "source",
+        "coros",
+        "strava",
+      ],
     });
   }
 
@@ -445,6 +458,86 @@ async function handle(req: Request, env: Env): Promise<Response> {
     const active = await store.getSource(env.DB, userId);
     const rows = await store.viewActivities(env.DB, userId, active);
     return json({ granularity, kind, buckets: trendsOf(rows, kind, granularity, periods) });
+  }
+
+  if (path === "/api/wellness" && method === "GET") {
+    const userId = await requireUser(req, env);
+    if (!userId) return fail("Belum terhubung", 401);
+    const token = await ensureCorosToken(env, userId);
+    const client = new McpClient(env.MCP_URL, `Bearer ${token.access_token}`);
+    const errors: string[] = [];
+
+    const grab = async (tool: string, args: Record<string, unknown>) => {
+      try {
+        return await client.callTool(tool, args);
+      } catch (err) {
+        errors.push(`${tool}: ${(err as Error).message}`);
+        return null;
+      }
+    };
+
+    const [dailyText, sleepText, hrvText, rhrText, fitnessText, recoveryText, loadText, stressText] =
+      await Promise.all([
+        grab("queryDailyHealthData", { days: 14 }),
+        grab("querySleepOverview", { days: 14 }),
+        grab("querySleepHrv", { days: 7 }),
+        grab("queryRestingHeartRate", { days: 14 }),
+        grab("queryFitnessAssessmentOverview", {}),
+        grab("queryRecoveryStatus", {}),
+        grab("queryTrainingLoadAssessment", { days: 14 }),
+        grab("queryStressLevel", { days: 7 }),
+      ]);
+
+    return json({
+      daily: dailyText ? health.dailyHealth(dailyText) : {},
+      sleep: sleepText ? health.sleepOverview(sleepText) : [],
+      hrv: hrvText ? health.sleepHrv(hrvText) : [],
+      rhr: rhrText ? health.dailyHr(rhrText) : [],
+      fitness: fitnessText ? health.fitness(fitnessText) : {},
+      recovery: recoveryText ? health.recovery(recoveryText) : {},
+      load: loadText ? health.trainingLoad(loadText) : [],
+      stress: stressText ? health.stress(stressText) : [],
+      errors,
+    });
+  }
+
+  if (path === "/api/recommendations" && method === "GET") {
+    const userId = await requireUser(req, env);
+    if (!userId) return json({ goal: "aerobic", sessions: [], assessment: [], rules: [], metrics: {} });
+    const goal = url.searchParams.get("goal") ?? "aerobic";
+    const active = await store.getSource(env.DB, userId);
+    const rows = await store.viewActivities(env.DB, userId, active);
+    const stats = plan.statsFrom(rows);
+
+    let fitness: Record<string, unknown> = {};
+    let recovery: Record<string, unknown> = {};
+    try {
+      const token = await ensureCorosToken(env, userId);
+      const client = new McpClient(env.MCP_URL, `Bearer ${token.access_token}`);
+      const [fitnessText, recoveryText] = await Promise.allSettled([
+        client.callTool("queryFitnessAssessmentOverview", {}),
+        client.callTool("queryRecoveryStatus", {}),
+      ]);
+      if (fitnessText.status === "fulfilled") fitness = health.fitness(fitnessText.value);
+      if (recoveryText.status === "fulfilled") recovery = health.recovery(recoveryText.value);
+    } catch {
+      // tanpa token COROS tetap bisa memberi rekomendasi dari cache aktivitas
+    }
+    return json(plan.recommend(goal, stats, fitness, recovery));
+  }
+
+  if (path === "/api/route/analyse" && method === "POST") {
+    const body: any = await req.json().catch(() => ({}));
+    const points = route.pointsFromArray(body?.points);
+    if (points.length < 2) return fail("Minimal 2 titik rute diperlukan");
+    if (points.length > 20000) return fail("Terlalu banyak titik (maks 20.000)");
+    const analysis = route.analyse(points);
+    const plan = route.strategy(
+      analysis,
+      body?.target_sec ? Number(body.target_sec) : undefined,
+      body?.target_pace ? Number(body.target_pace) : undefined,
+    );
+    return json({ route: analysis, strategy: plan });
   }
 
   return fail(`rute tidak dikenal: ${method} ${path}`, 404);

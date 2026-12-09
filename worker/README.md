@@ -17,6 +17,9 @@ dan setiap pengunjung login sendiri lewat COROS atau Strava.
 | `src/coros.ts` | OAuth COROS: registrasi klien, PKCE, sesi login CLI, refresh token |
 | `src/strava.ts` | OAuth Strava dan pembacaan aktivitas |
 | `src/parsers.ts` | Parser keluaran teks tool COROS |
+| `src/health.ts` | Parser data kesehatan (tidur, HRV, RHR, stress, load, fitness, recovery) |
+| `src/plan.ts` | Rekomendasi menu latihan dari data aktivitas + fitness |
+| `src/route.ts` | Analisis GPX/titik rute dan strategi pace per grade |
 | `src/store.ts` | Query D1: sesi, token, cache, preferensi sumber |
 | `schema.sql` | Skema D1 (idempoten) |
 
@@ -52,6 +55,9 @@ Sesi dashboard berupa token acak yang disimpan di localStorage dan dikirim sebag
 | GET | `/api/summary` | agregat N hari |
 | GET | `/api/runs` | ringkasan + baris lari |
 | GET | `/api/trends` | bucket harian/mingguan/bulanan/tahunan |
+| GET | `/api/wellness` | tidur, HRV, RHR, stress, beban latihan, fitness, recovery (8 tool MCP) |
+| GET | `/api/recommendations` | menu latihan menurut data + fitness + recovery (`?goal=`) |
+| POST | `/api/route/analyse` | `{points:[[lat,lon,ele,time]], target_sec?, target_pace?}` → analisis rute + strategi race |
 | GET | `/api/tools` | katalog tool MCP COROS |
 
 ## Deploy (sekali saja)
