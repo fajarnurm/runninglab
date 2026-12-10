@@ -1,6 +1,7 @@
 export type ProviderStatus = {
   connected: boolean;
   athlete?: string | null;
+  athlete_id?: number | null;
   expires_at?: number;
 };
 

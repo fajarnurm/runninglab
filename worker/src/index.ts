@@ -236,7 +236,11 @@ async function handle(req: Request, env: Env): Promise<Response> {
           ? { connected: true, expires_at: Math.floor(corosTok.expires_at / 1000) }
           : { connected: false },
         strava: stravaTok
-          ? { connected: true, athlete: stravaTok.meta?.athlete ?? null }
+          ? {
+              connected: true,
+              athlete: stravaTok.meta?.athlete ?? null,
+              athlete_id: stravaTok.meta?.athlete_id ?? null,
+            }
           : { connected: false },
       },
     });

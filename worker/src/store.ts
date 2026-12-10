@@ -219,7 +219,9 @@ export async function getSource(db: D1Database, userId: string): Promise<Source>
     .bind(userId)
     .first<{ value: string }>();
   const value = row?.value;
-  return value === "strava" || value === "both" ? value : "coros";
+  // Bawaan "both": anggota yang hanya punya Strava tetap melihat datanya
+  if (value === "coros" || value === "strava" || value === "both") return value;
+  return "both";
 }
 
 export async function setSource(db: D1Database, userId: string, source: Source): Promise<void> {

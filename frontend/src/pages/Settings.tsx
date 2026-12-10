@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { api, apiBase, apiToken, sessionToken, setApiBase, setApiToken, setSessionToken } from "../api";
 import type { AuthStatus } from "../types";
 import { Badge, Card, Loading } from "../components/ui";
-import SourcePanel from "../components/SourcePanel";
 
 export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | null; onAuthChange: () => void }) {
   const [days, setDays] = useState("365");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [tools, setTools] = useState<{ name: string; description: string }[] | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [apiUrl, setApiUrl] = useState(apiBase() || window.location.origin);
   const [apiKey, setApiKey] = useState(apiToken());
@@ -71,23 +69,22 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
     onAuthChange();
   };
 
-  const loadTools = async () => {
-    setBusy("tools");
-    try {
-      const r = await api.tools();
-      setTools(r.tools);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <div className="stack">
       <Card title="Masuk">
         <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-          Setiap pengunjung memakai akun COROS atau Strava miliknya sendiri. Password tidak pernah
-          disimpan; server hanya menyimpan token akses per akun.
+          Anggota cukup masuk dengan akun Strava masing-masing. Password tidak pernah disimpan;
+          server hanya menyimpan token akses per akun.
         </p>
+
+        <details style={{ marginBottom: 12 }}>
+          <summary style={{ cursor: "pointer", fontSize: 13 }}>Cara masuk (3 langkah)</summary>
+          <ol className="muted" style={{ fontSize: 12, margin: "8px 0 0", paddingLeft: 18 }}>
+            <li>Klik <strong>Masuk dengan Strava</strong>, lalu setujui izin baca aktivitas.</li>
+            <li>Kembali ke halaman ini, klik <strong>Sinkron</strong> untuk menarik data lari.</li>
+            <li>Isi nama tampilan, lalu gabung club dari menu Leaderboard.</li>
+          </ol>
+        </details>
 
         <div className="stack" style={{ gap: 12 }}>
           <div>
@@ -134,46 +131,58 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
                 <button onClick={loginStrava}>Masuk dengan Strava</button>
               )}
               {auth?.providers?.strava?.connected && (
-                <button className="ghost" onClick={() => void logout("strava")}>
-                  Putuskan Strava
-                </button>
+                <>
+                  <button
+                    className="ghost"
+                    onClick={() => {
+                      const id = auth?.providers?.strava?.athlete_id;
+                      if (id) void navigator.clipboard.writeText(String(id));
+                    }}
+                  >
+                    Salin ID Strava
+                  </button>
+                  <button className="ghost" onClick={() => void logout("strava")}>
+                    Putuskan Strava
+                  </button>
+                </>
               )}
             </div>
           </div>
         </div>
       </Card>
 
-      <Card title="Alamat backend">
-        <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-          Dashboard ini berkas statis di GitHub Pages. Datanya diambil dari backend Cloudflare Worker.
-          Alamat bawaannya sudah menunjuk ke Worker; ubah hanya bila Anda memakai Worker lain.
-        </p>
-        <div className="row" style={{ flexWrap: "wrap" }}>
-          <input
-            value={apiUrl}
-            onChange={(e) => setApiUrl(e.target.value)}
-            placeholder="http://127.0.0.1:8787"
-            style={{ minWidth: 280 }}
-          />
-          <input
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="Token backend (opsional)"
-            type="password"
-          />
-          <button
-            onClick={() => {
-              setApiBase(apiUrl);
-              setApiToken(apiKey);
-              window.location.reload();
-            }}
-          >
-            Simpan dan muat ulang
-          </button>
+      <details className="card" style={{ padding: 0 }}>
+        <summary style={{ padding: 14, cursor: "pointer", fontSize: 13 }}>Pengaturan lanjutan</summary>
+        <div style={{ padding: "0 14px 14px" }}>
+          <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
+            Hanya perlu diubah kalau Anda memakai backend lain. Bawaannya sudah menunjuk ke
+            Cloudflare Worker.
+          </p>
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            <input
+              value={apiUrl}
+              onChange={(e) => setApiUrl(e.target.value)}
+              placeholder="https://api.fajarnurm.dev"
+              style={{ minWidth: 260 }}
+            />
+            <input
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Token backend (opsional)"
+              type="password"
+            />
+            <button
+              onClick={() => {
+                setApiBase(apiUrl);
+                setApiToken(apiKey);
+                window.location.reload();
+              }}
+            >
+              Simpan dan muat ulang
+            </button>
+          </div>
         </div>
-      </Card>
-
-      <SourcePanel onChanged={() => window.location.reload()} />
+      </details>
 
       <Card title="Sinkronisasi data">
         <div className="row">
@@ -190,36 +199,6 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
         {msg && <p className="muted" style={{ marginBottom: 0 }}>{msg}</p>}
       </Card>
 
-      <Card
-        title="MCP tools COROS"
-        right={
-          <button className="ghost" onClick={loadTools} disabled={busy !== null}>
-            {busy === "tools" ? "Memuat…" : "Muat daftar"}
-          </button>
-        }
-      >
-        {!tools && <p className="muted" style={{ margin: 0 }}>Klik “Muat daftar” untuk membaca katalog tool dari server MCP.</p>}
-        {tools && (
-          <table className="compact">
-            <thead>
-              <tr>
-                <th>Tool</th>
-                <th>Deskripsi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tools.map((t) => (
-                <tr key={t.name}>
-                  <td>
-                    <code>{t.name}</code>
-                  </td>
-                  <td className="muted">{(t.description ?? "").slice(0, 140)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
     </div>
   );
 }
