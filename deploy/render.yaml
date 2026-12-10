@@ -1,7 +1,7 @@
 # Deploy backend Fajar's Running Lab ke Render (https://render.com)
 #
 # Cara pakai:
-#   1. Push repo ini ke GitHub (sudah ada: fajarnurm/runninglab).
+#   1. Push repo ini ke GitHub.
 #   2. Render > New > Blueprint > pilih repo > Render membaca berkas ini.
 #   3. Isi API_TOKEN (rahasia bebas) dan STRAVA_REDIRECT_URI setelah domain jadi.
 #

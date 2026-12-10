@@ -4,8 +4,7 @@
 
 # Menaruh backend di internet (agar dashboard bisa dibuka dari mana saja)
 
-GitHub Pages hanya menyajikan berkas statis, jadi situs `https://fajarnurm.github.io/runninglab/`
-tidak punya backend sendiri. Halaman HTTPS juga diblokir Chrome saat memanggil `127.0.0.1`
+GitHub Pages hanya menyajikan berkas statis, jadi situs statis tidak punya backend sendiri. Halaman HTTPS juga diblokir Chrome saat memanggil `127.0.0.1`
 (Local Network Access). Solusinya: jalankan backend Rust di host yang memberi HTTPS, lalu
 arahkan UI ke alamat itu.
 
@@ -23,14 +22,14 @@ arahkan UI ke alamat itu.
 
 ## Langkah dengan Render
 
-1. Repo sudah ada di GitHub (`fajarnurm/runninglab`), berisi `deploy/render.yaml`.
+1. Push repo ini ke GitHub. Berkas `deploy/render.yaml` sudah tersedia.
 2. Render > **New** > **Blueprint** > pilih repo tersebut.
 3. Isi env `API_TOKEN` dengan kata sandi panjang buatan Anda.
 4. Setelah domain jadi (mis. `runninglab-api.onrender.com`), isi
    `STRAVA_REDIRECT_URI=https://runninglab-api.onrender.com/api/strava/callback`.
 5. Di Strava > Settings > My API Application, isi **Authorization Callback Domain** dengan
    domain backend Anda (tanpa `https://`).
-6. Buka `https://fajarnurm.github.io/runninglab/`, menu **Koneksi**:
+6. Buka situs frontend Anda, menu **Koneksi**:
    - Alamat backend: `https://runninglab-api.onrender.com`
    - Token backend: sama dengan `API_TOKEN`
    - Simpan dan muat ulang.
