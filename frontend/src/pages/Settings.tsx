@@ -180,7 +180,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
             <input
               value={apiUrl}
               onChange={(e) => setApiUrl(e.target.value)}
-              placeholder="https://api.fajarnurm.dev"
+              placeholder="https://alamat-api-anda"
               style={{ minWidth: 260 }}
             />
             <input

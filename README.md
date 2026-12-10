@@ -2,8 +2,8 @@
 
 Dashboard latihan lari untuk diri sendiri dan club **Pelarian Funtake**.
 
-- **Aplikasi**: https://running.fajarnurm.dev (Cloudflare Pages)
-- **API**: https://api.fajarnurm.dev (Cloudflare Worker)
+- **Aplikasi**: Cloudflare Pages
+- **API**: Cloudflare Worker (alamat diatur di `worker/wrangler.toml`)
 - **Database**: Cloudflare D1 (`runninglab`)
 - **Sumber data**: COROS (MCP resmi) dan Strava (API v3), masing-masing akun login sendiri
 
@@ -68,7 +68,7 @@ klub (`/clubs/{id}/activities`) memang sudah dihapus Strava sejak 1 September 20
 
 ## Endpoint API
 
-Semua di bawah `https://api.fajarnurm.dev`.
+Semua di bawah `<alamat-api-anda>`.
 
 | Method | Path | Fungsi |
 |---|---|---|
@@ -107,8 +107,8 @@ Variabel (`worker/wrangler.toml`):
 | `MCP_URL` | `https://mcp.coros.com/mcp` |
 | `COROS_ISSUER` | `https://mcp.coros.com` |
 | `MCP_SCOPE` | `openid offline_access mcp.tools` |
-| `FRONTEND_URL` | `https://running.fajarnurm.dev/` |
-| `APP_BASE_URL` | `https://api.fajarnurm.dev` |
+| `FRONTEND_URL` | alamat Cloudflare Pages Anda |
+| `APP_BASE_URL` | alamat Worker Anda |
 
 Rahasia (lewat `wrangler secret put`):
 
@@ -139,7 +139,7 @@ lokal (`wrangler dev`) dengan secret Anda sendiri.
 ## Menyiapkan Strava (sekali, oleh pemilik aplikasi)
 
 1. Buka https://www.strava.com/settings/api
-2. Isi **Authorization Callback Domain** dengan `api.fajarnurm.dev`
+2. Isi **Authorization Callback Domain** dengan domain Worker Anda (tanpa `https://`)
 3. Naikkan kapasitas atlet dari 1 menjadi 10 di halaman yang sama
 4. Salin **Client ID** dan **Client Secret**, lalu:
 
@@ -176,7 +176,7 @@ npx wrangler deploy
 
 ```bash
 cd frontend
-MSYS_NO_PATHCONV=1 VITE_API_BASE="https://api.fajarnurm.dev" npm run build
+MSYS_NO_PATHCONV=1 VITE_API_BASE="https://<alamat-api-anda>" npm run build
 npx wrangler pages deploy dist --project-name runninglab --branch main
 ```
 
