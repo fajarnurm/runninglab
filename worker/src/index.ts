@@ -1,11 +1,11 @@
 // Fajar's Running Lab - backend Cloudflare Workers + D1
 // Multi-user: setiap pengunjung login sendiri lewat COROS atau Strava.
 import { McpClient } from "./mcp";
+import * as club from "./club";
+import * as clubStore from "./club-store";
 import * as coros from "./coros";
 import * as strava from "./strava";
 import { parseRecords, toActivity } from "./parsers";
-import * as club from "./club";
-import * as clubStore from "./club-store";
 import * as health from "./health";
 import * as plan from "./plan";
 import * as route from "./route";

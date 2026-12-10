@@ -1,197 +1,184 @@
 # Fajar's Running Lab
 
-Dashboard latihan lari: frontend statis (React + Vite) dan backend **Cloudflare Worker + D1**
-(TypeScript). Setiap pengunjung login sendiri lewat COROS atau Strava; tidak ada proses yang
-harus dijalankan di laptop.
+Dashboard latihan lari untuk diri sendiri dan club **Pelarian Funtake**.
 
-- Backend aktif: `worker/` - lihat [worker/README.md](worker/README.md)
-- Backend Rust di `backend/` adalah versi lama yang tetap bisa dipakai lokal (arsip/referensi)
+- **Aplikasi**: https://running.fajarnurm.dev (Cloudflare Pages)
+- **API**: https://api.fajarnurm.dev (Cloudflare Worker)
+- **Database**: Cloudflare D1 (`runninglab`)
+- **Sumber data**: COROS (MCP resmi) dan Strava (API v3), masing-masing akun login sendiri
 
-Dashboard data lari dari COROS. Backend **Rust (axum)** + frontend **React/Vite**, data diambil lewat
-**MCP resmi COROS** (`https://mcp.coros.com/mcp`) dengan OAuth 2.0 + PKCE.
+Setiap pengunjung memakai akun COROS atau Strava miliknya sendiri. Token akses disimpan per akun
+di D1, password tidak pernah menyentuh server. Tidak ada proses yang perlu dijalankan di laptop.
+
+## Arsitektur
 
 ```
 coros-dash/
-├── backend/            Rust: axum API + OAuth COROS + MCP client + cache JSON
-│   ├── src/main.rs     entrypoint, routing, state
-│   ├── src/oauth.rs    dynamic client registration, CLI login session, token, refresh
-│   ├── src/mcp.rs      klien MCP (JSON-RPC 2.0 / streamable HTTP, dukung SSE)
-│   ├── src/api.rs      endpoint dashboard + parser output tool COROS
-│   └── src/store.rs    cache aktivitas (JSON, tanpa dependensi C)
-├── frontend/           React + Vite + Recharts
-├── tools/              toolchain MinGW (lokal, tidak masuk PATH global)
-└── scripts/            setup-toolchain.sh, run.sh, dev.sh
+├── worker/                 Backend aktif: Cloudflare Worker (TypeScript) + D1
+│   ├── src/index.ts        router HTTP, auth, sync, agregasi
+│   ├── src/coros.ts        OAuth COROS: dynamic client registration, PKCE, sesi login CLI
+│   ├── src/mcp.ts          klien MCP (JSON-RPC 2.0, streamable HTTP)
+│   ├── src/strava.ts       OAuth Strava + API v3 (aktivitas, streams untuk peta)
+│   ├── src/store.ts        query D1: sesi, token, aktivitas, preferensi
+│   ├── src/club.ts         agregasi papan skor mingguan
+│   ├── src/club-store.ts   keanggotaan club (opt-in)
+│   ├── src/health.ts       parser data kesehatan COROS
+│   ├── src/plan.ts         rekomendasi menu latihan
+│   ├── src/route.ts        analisis rute + strategi race
+│   ├── src/parsers.ts      parser keluaran teks tool COROS
+│   └── schema.sql          skema D1
+├── frontend/               React + Vite + Recharts (+ Leaflet untuk peta)
+├── backend/                Backend Rust lama, arsip (tidak dipakai produksi)
+└── deploy/                 Catatan deploy lama (Docker/Fly/Render untuk Rust)
 ```
 
-## Prasyarat
+Frontend statis dan API berjalan terpisah: UI di Cloudflare Pages memanggil Worker lewat HTTPS.
+Alamat API ditanam saat build (`VITE_API_BASE`) dan masih bisa diubah dari menu
+**Koneksi > Pengaturan lanjutan**.
 
-- Rust (terpasang di `~/.cargo/bin`, host `x86_64-pc-windows-gnu`)
-- MinGW-w64 sebagai linker (`tools/winlibs/mingw64/bin` atau `tools/mingw/ucrt64/bin`)
-- Node.js 20+ untuk build frontend
-- Akun COROS
+## Fitur
+
+| Menu | Isi |
+|---|---|
+| **Ringkasan** | KPI kesiapan dan aktivitas terbaru |
+| **Data Lari** | Filter lari/trail/treadmill, rentang hari, tabel sortable; klik baris → detail + **peta jalur GPS** |
+| **Tren** | Harian / mingguan / bulanan / tahunan untuk jarak, durasi, pace, HR, sesi, elevasi |
+| **Kesehatan** | Tidur, HRV, RHR, stress, beban latihan, VO2max, recovery |
+| **Menu Latihan** | Program mingguan dari data nyata (VO2max / trail / ambang / aerobik) |
+| **Rute dan Race** | Analisis GPX: profil elevasi, split per km, grade, strategi pacing, nutrisi |
+| **Leaderboard** | Papan skor club: Rank, Athlete, Distance, Runs, Longest, Avg Pace, Elev Gain. Periode mingguan 4 minggu terakhir, semua kolom bisa di-sort |
+| **Koneksi** | Login COROS/Strava, sync, panduan masuk, pengaturan lanjutan |
+
+### Peta jalur GPS
+
+Detail aktivitas menampilkan peta OpenStreetMap dengan garis rute dan penanda start/finish.
+
+Data koordinat hanya tersedia dari Strava (`/activities/{id}/streams`), karena MCP COROS tidak
+menyediakan tool untuk membaca jalur. Untuk aktivitas COROS, sistem mencari padanan Strava pada
+tanggal yang sama dengan jarak berdekatan; bila ketemu, jalur Strava dipakai dan diberi keterangan
+di UI. Bila tidak ada, muncul pesan bahwa jalur belum tersedia.
+
+### Leaderboard club
+
+Papan skor dihitung dari aktivitas anggota yang **mendaftar sendiri** (opt-in), bukan dari klub
+Strava. Alurnya: login → sinkron → isi nama tampilan → Gabung club.
+
+Karena itu leaderboard tidak bergantung pada Strava Clubs. Endpoint Strava untuk membaca aktivitas
+klub (`/clubs/{id}/activities`) memang sudah dihapus Strava sejak 1 September 2026.
+
+## Endpoint API
+
+Semua di bawah `https://api.fajarnurm.dev`.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/health` | status layanan + daftar fitur yang didukung |
+| GET | `/api/config` | apakah kredensial Strava sudah dipasang |
+| GET | `/api/auth/status` | status sesi dan provider yang terhubung |
+| POST | `/api/auth/login/start` | mulai login COROS (`login_url`, `state`, `session_token`) |
+| POST | `/api/auth/login/poll` | selesaikan login COROS |
+| POST | `/api/auth/logout` | `{provider}` |
+| GET | `/api/strava/status` | terkonfigurasi/terhubung/atlet |
+| GET | `/api/strava/login` | redirect ke otorisasi Strava |
+| GET | `/api/strava/callback` | tukar `code` jadi token, kembali ke frontend |
+| POST | `/api/sync` | tarik aktivitas COROS (`{days}`) |
+| POST | `/api/strava/sync` | tarik aktivitas Strava (`{days}`) |
+| GET/POST | `/api/source` | pilihan sumber: `coros`, `strava`, `both` |
+| GET | `/api/stored` | cache aktivitas menurut sumber aktif |
+| GET | `/api/summary` | agregat N hari |
+| GET | `/api/runs` | ringkasan + baris lari |
+| GET | `/api/trends` | bucket harian/mingguan/bulanan/tahunan |
+| GET | `/api/wellness` | tidur, HRV, RHR, stress, load, fitness, recovery |
+| GET | `/api/recommendations` | menu latihan (`?goal=`) |
+| GET | `/api/activity/track` | jalur GPS satu aktivitas (`label_id`, `source`) |
+| POST | `/api/route/analyse` | analisis rute + strategi race |
+| GET | `/api/tools` | katalog tool MCP COROS |
+| GET | `/api/club/me` | status keanggotaan club |
+| POST | `/api/club/join` | `{display_name}` |
+| POST | `/api/club/leave` | keluar club |
+| GET | `/api/club/leaderboard` | `?week=0..-3` atau `?week=month` |
+
+## Konfigurasi Worker
+
+Variabel (`worker/wrangler.toml`):
+
+| Variabel | Nilai |
+|---|---|
+| `MCP_URL` | `https://mcp.coros.com/mcp` |
+| `COROS_ISSUER` | `https://mcp.coros.com` |
+| `MCP_SCOPE` | `openid offline_access mcp.tools` |
+| `FRONTEND_URL` | `https://running.fajarnurm.dev/` |
+| `APP_BASE_URL` | `https://api.fajarnurm.dev` |
+
+Rahasia (lewat `wrangler secret put`):
+
+| Secret | Keterangan |
+|---|---|
+| `STRAVA_CLIENT_ID` | Client ID aplikasi Strava |
+| `STRAVA_CLIENT_SECRET` | Client Secret aplikasi Strava |
+
+Selama dua secret itu belum diisi, `GET /api/config` mengembalikan `strava_configured: false`,
+tombol Strava menampilkan keterangan, dan `/api/strava/login` menjawab 503 dengan halaman
+penjelasan.
+
+## Menyiapkan Strava (sekali, oleh pemilik aplikasi)
+
+1. Buka https://www.strava.com/settings/api
+2. Isi **Authorization Callback Domain** dengan `api.fajarnurm.dev`
+3. Naikkan kapasitas atlet dari 1 menjadi 10 di halaman yang sama
+4. Salin **Client ID** dan **Client Secret**, lalu:
+
+```bash
+cd worker
+npx wrangler secret put STRAVA_CLIENT_ID
+npx wrangler secret put STRAVA_CLIENT_SECRET
+```
+
+Anggota club tidak perlu membuat aplikasi apa pun. Mereka hanya klik **Masuk dengan Strava** dan
+menyetujui izin `read,activity:read_all`.
+
+## Menjalankan lokal
+
+```bash
+cd worker
+npm install
+npx wrangler d1 execute runninglab --local --file=schema.sql
+npx wrangler dev --local --port 8788
+```
+
+```bash
+cd frontend
+npm install
+VITE_API_BASE=http://127.0.0.1:8788 npm run dev
+```
+
+## Deploy
+
+```bash
+cd worker
+npx wrangler deploy
+```
+
+```bash
+cd frontend
+MSYS_NO_PATHCONV=1 VITE_API_BASE="https://api.fajarnurm.dev" npm run build
+npx wrangler pages deploy dist --project-name runninglab --branch main
+```
 
 ## antislop
 
 Project ini memakai rulebook antislop (`npx antislop-ai`, versi 4.1.0) untuk kerja UI dan teks:
 
-- Skill terpasang di `.pi/skills`, `.claude/skills`, `.codex/skills` (antislop, antislop-code, antislop-ui, antislop-copywriting)
+- Skill terpasang di `.pi/skills`, `.claude/skills`, `.codex/skills`
 - Pointer di `AGENTS.md` dan `CLAUDE.md`
 - Update rulenya: `npx antislop-ai --update`
 
-Konsekuensi yang sudah diterapkan: tanpa emoji dekoratif, tanpa karakter em dash pada teks aplikasi,
-permukaan datar (tanpa gradient dekoratif), tanpa stripe kiri dekoratif, target sentuh 44px di mobile.
-
-## Toolchain (khusus mesin ini)
-
-Tidak ada Visual Studio Build Tools, jadi dipakai host `x86_64-pc-windows-gnu`:
-
-| Bagian | Yang dipakai | Catatan |
-|---|---|---|
-| rustc/cargo | `rustup` + `stable-gnu` | di `%USERPROFILE%\.cargo\bin` |
-| Linker final | `rust-lld` | `backend/.cargo/config.toml` |
-| `dlltool` | `tools/zig/dlltool.exe` (wrapper → `zig dlltool`) | rustc butuh `dlltool.exe`, `llvm-dlltool` kompatibel dengan lld |
-| gcc/binutils | `tools/mingw/ucrt64/bin` (dari mirror MSYS2) | hanya untuk compile wrapper & util; `ld`-nya **crash** jika dipakai link proyek besar |
-
-Kenapa bukan gcc biasa: `ld` dari binutils 2.47 crash (`exit 5` =
-`0xc0000005`) saat me-link 250+ rlib (RAM mesin mepet), dan `dlltool`-nya
-menghasilkan simbol `_head_*` yang tidak dikenal `rust-lld`. Kombinasi
-`rust-lld` + `llvm-dlltool` menyelesaikan keduanya.
-
-Build: `bash scripts/build.sh` (otomatis menyiapkan `PATH` & config linker).
-
-## Menjalankan
-
-```bash
-# 1. build frontend (sekali / setiap ubah UI)
-cd frontend && npm install && npm run build
-
-# 2. jalankan backend + UI di satu port
-bash scripts/run.sh
-# buka http://127.0.0.1:8787
-```
-
-Backend menyajikan `frontend/dist` sekaligus API di `/api`.
-
-Mode pengembangan UI (hot reload):
-
-```bash
-cd frontend && npm run dev      # http://127.0.0.1:5173, proxy /api ke 8787
-bash scripts/run.sh             # backend saja
-```
-
-## Alur login COROS
-
-1. `POST /api/auth/login/start`
-   - registrasi client dinamis ke `{issuer}/connect/register`
-   - buat CLI login session: `POST {issuer}/api/v1/cli/login-sessions`
-   - bangun URL authorize dengan PKCE S256 + `resource={issuer}/mcp`
-   - kembalikan `login_url` untuk dibuka pengguna
-2. Pengguna login di browser COROS.
-3. `POST /api/auth/login/poll` → `POST {issuer}/api/v1/cli/login-sessions/{id}/claim`
-   (header `X-Poll-Token`) sampai `status=authorized` → dapat `loginTicket`
-4. Tambahkan `login_ticket` ke authorize URL → COROS redirect ke
-   `redirect_uri?code=...&state=...` → tukar code di `{issuer}/oauth2/token` (PKCE verifier).
-5. Token disimpan di `%USERPROFILE%\.coros-dash\token.json`; refresh otomatis
-   (access 30 hari, refresh 180 hari).
-
-Gateway `mcp.coros.com` di-resolve lewat `/.well-known/openid-configuration` ke cluster
-regional (`mcpcn` / `mcpeu` / `mcpus`). Issuer hasil resolve dipakai untuk authorize, token,
-dan URL MCP.
-
-## Fitur UI
-
-| Menu | Isi |
-|---|---|
-| **Ringkasan** | KPI kesiapan (VO2max, recovery, HRV, RHR, volume 7 hari, perubahan volume), grafik volume mingguan (klik batang = filter sesi minggu itu), daftar aktivitas terbaru → klik = detail + lap dari COROS |
-| **Data Lari** | Filter Semua lari / Lari jalan / Trail / Treadmill / Semua; rentang 30–365 hari; kartu ringkasan; grafik volume; tabel bisa di-sort & dicari |
-| **Tren** | **Harian / Mingguan / Bulanan / Tahunan** × metrik (jarak, durasi, pace, HR, sesi, elevasi); delta antar periode; tabel per periode |
-| **Kesehatan** | Kualitas tidur (deep/light/REM + skor), HRV vs baseline & rentang normal, resting HR, training load short/long, stress harian, prediksi waktu lomba |
-| **Menu Latihan** | Pilih goal (VO2max / Trail race / Ambang / Aerobik) → program mingguan dari data nyata Anda (pace ambang, volume, recovery, porsi trail) |
-| **Rute & Race** | Upload GPX (drag & drop), profil elevasi, split per km + grade, pendakian utama, strategi pacing per km sesuai grade, nutrisi & aturan race |
-| **Koneksi** | Status OAuth, login/logout, sync 30–365 hari, daftar 34 tool MCP |
-
-## Endpoint API
-
-| Method | Path | Fungsi |
-|---|---|---|
-| GET | `/api/health` | status service |
-| GET | `/api/auth/status` | terhubung/scope/expiry/issuer |
-| POST | `/api/auth/login/start` | mulai login, dapat `login_url` |
-| POST | `/api/auth/login/poll` | cek status login (dipanggil berulang) |
-| POST | `/api/auth/logout` | hapus token lokal |
-| GET | `/api/tools` | katalog tool MCP (discovery) |
-| GET | `/api/activities?start=&end=&limit=` | `querySportRecords` + parse |
-| GET | `/api/activities/detail?label_id=&sport_type=` | detail + laps |
-| GET | `/api/daily` | `queryDailyHealthData` (mentah) |
-| POST | `/api/sync` | tarik N hari terakhir ke cache lokal |
-| GET | `/api/summary?days=` | agregat: total lari, km, durasi, pace, bucket mingguan |
-| GET | `/api/stored` | isi cache lokal |
-| POST | `/api/sync/elevation` | lengkapi elevasi per sesi (`getActivityDetail`), ada penanda `elev_checked` |
-| POST | `/api/schedule` | `{date:"yyyyMMdd", course}` → `createScheduledWorkout` |
-| GET | `/api/schedule/list` | jadwal COROS (`queryTrainingSchedule`) |
-| GET | `/api/runs?kind=&days=` | filter lari (road/trail/indoor/all) + ringkasan + weekly |
-| GET | `/api/trends?granularity=&kind=&periods=` | bucket hari/minggu/bulan/tahun |
-| GET | `/api/wellness` | tidur, HRV, RHR, stress, load, VO2max, recovery (8 tool MCP) |
-| GET | `/api/recommendations?goal=` | program latihan dari data (vo2max/trail/threshold/aerobic) |
-| GET | `/api/source` | pilihan sumber aktif + jumlah per sumber |
-| POST | `/api/source` | `{source:"coros"\|"strava"\|"both"}` |
-| GET | `/api/strava/status` | terkonfigurasi/terhubung/atlet/redirect |
-| POST | `/api/strava/config` | `{client_id, client_secret}` (disimpan di `~/.coros-dash/strava_app.json`) |
-| GET | `/api/strava/auth/url` | URL otorisasi Strava (state OAuth dibuat baru) |
-| GET | `/api/strava/callback` | callback OAuth Strava, menukar `code` menjadi token |
-| POST | `/api/strava/logout` | hapus token Strava lokal |
-| POST | `/api/strava/sync` | `{days}` tarik aktivitas Strava ke cache (`source="strava"`) |
-| POST | `/api/route/analyse` | `{points: [[lat,lon,ele,time]], target_sec?, target_pace?}` (atau `gpx` mentah) → analisis rute + strategi race. Body limit 32 MB, browser mengirim maks 15.000 titik |
-
-## Konfigurasi (env)
-
-| Variabel | Default |
-|---|---|
-| `COROS_ISSUER` | `https://mcp.coros.com` (gateway) |
-| `COROS_REDIRECT_URI` | `http://127.0.0.1:43123/callback` |
-| `PORT` | `8787` |
-| `BIND_ADDR` | `127.0.0.1` (pakai `0.0.0.0` di container) |
-| `DATA_DIR` | `%USERPROFILE%\.coros-dash` (token + cache); di container `/data` |
-| `API_TOKEN` | kosong. Bila diisi, semua `/api` wajib `Authorization: Bearer <token>` |
-| `STRAVA_REDIRECT_URI` | `http://127.0.0.1:<PORT>/api/strava/callback` |
-| `FRONTEND_DIR` | `../frontend/dist` |
-| `RUST_LOG` | `info,coros_dash=debug` |
-
-## Sumber data: COROS dan Strava
-
-Semua halaman mengikuti satu pilihan di menu **Koneksi > Sumber data**:
-
-- **COROS** (default): hanya aktivitas dari cache COROS.
-- **Strava**: hanya aktivitas hasil sinkron Strava.
-- **Keduanya**: digabung; sesi dengan tanggal dan jarak sama hanya dihitung sekali
-  (versi COROS yang dipakai, karena membawa data elevasi dan detail lap).
-
-### Menyiapkan Strava (sekali saja)
-
-1. Buka https://www.strava.com/settings/api, buat aplikasi.
-2. Isi **Authorization Callback Domain** dengan `127.0.0.1` (lokal) atau domain backend Anda.
-3. Salin **Client ID** dan **Client Secret** ke menu Koneksi > Strava, klik Simpan kredensial.
-4. Klik **Hubungkan Strava**, setujui izin `activity:read_all`.
-5. Kembali ke dashboard, klik **Sinkron Strava**.
-
-Scope yang dipakai: `read,activity:read_all` (hanya baca). Token disimpan di
-`~/.coros-dash/strava_token.json` dan diperbarui otomatis sebelum kedaluwarsa.
-
-Catatan: Strava resmi menyediakan MCP sendiri (`https://mcp.strava.com/mcp`), tetapi hanya
-untuk pelanggan Strava berbayar dan ditujukan untuk asisten seperti Claude/Gemini. Dashboard ini
-memakai Strava API v3 dengan aplikasi milik Anda sendiri (satu atlet, read-only).
-
-## Deploy ke internet
-
-Backend JS di Cloudflare Worker: panduan lengkap ada di [worker/README.md](worker/README.md).
-Cara lama (Docker/Fly/Render untuk backend Rust) ada di [deploy/README.md](deploy/README.md). Ringkasnya: image Docker di `backend/Dockerfile`,
-butuh volume `/data` dan `API_TOKEN`, lalu UI di GitHub Pages diarahkan ke alamat backend itu
-lewat menu Koneksi.
+Konsekuensi yang diterapkan: tanpa emoji dekoratif, tanpa karakter em dash pada teks aplikasi,
+permukaan datar (tanpa gradient dekoratif), target sentuh 44px di mobile.
 
 ## Catatan
 
-- Token tidak pernah dikirim ke pihak lain selain COROS; password COROS tidak disimpan.
-- Tool COROS mengembalikan teks terformat; `api.rs` mem-parse baris
-  `N. Sport(<kode>) — <tanggal>` + `Duration/Distance/Average Pace/Average Heart Rate/Calories`.
-  Kalau format COROS berubah, parser perlu disesuaikan (lihat `parse_records`).
-- `labelId` hanya dipakai untuk membuka detail; bila tidak ada, tombol detail dinonaktifkan.
+- Token COROS/Strava disimpan per akun di D1 dan diperbarui otomatis sebelum kedaluwarsa.
+- MCP COROS mengembalikan teks terformat; `worker/src/parsers.ts` mem-parse baris
+  `N. Sport(<kode>) — <tanggal>` beserta `Duration/Distance/Average Pace/Average Heart Rate/Calories`.
+- `backend/` (Rust) tidak dipakai produksi. Isinya disimpan sebagai referensi historis.
