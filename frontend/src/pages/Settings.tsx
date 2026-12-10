@@ -85,14 +85,18 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
     <div className="stack">
       <Card title="Masuk">
         <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-          Anggota cukup masuk dengan akun Strava masing-masing. Password tidak pernah disimpan;
-          server hanya menyimpan token akses per akun.
+          {stravaReady === false
+            ? "Situs publik ini tidak memakai kredensial Strava pemilik. Masuk memakai akun COROS masing-masing; password tidak pernah disimpan."
+            : "Masuk dengan akun COROS atau Strava masing-masing. Password tidak pernah disimpan."}
         </p>
 
         <details style={{ marginBottom: 12 }}>
           <summary style={{ cursor: "pointer", fontSize: 13 }}>Cara masuk (3 langkah)</summary>
           <ol className="muted" style={{ fontSize: 12, margin: "8px 0 0", paddingLeft: 18 }}>
-            <li>Klik <strong>Masuk dengan Strava</strong>, lalu setujui izin baca aktivitas.</li>
+            <li>
+              Klik <strong>{stravaReady === false ? "Masuk dengan COROS" : "Masuk dengan Strava"}</strong>, lalu
+              setujui izin baca aktivitas.
+            </li>
             <li>Kembali ke halaman ini, klik <strong>Sinkron</strong> untuk menarik data lari.</li>
             <li>Isi nama tampilan, lalu gabung club dari menu Leaderboard.</li>
           </ol>
@@ -127,39 +131,41 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
             </div>
           </div>
 
-          <div>
-            <div className="row" style={{ marginBottom: 6 }}>
-              <strong style={{ fontSize: 13 }}>Strava</strong>
-              {auth?.providers?.strava?.connected ? (
-                <Badge tone="ok">
-                  Terhubung{auth.providers.strava.athlete ? `: ${auth.providers.strava.athlete}` : ""}
-                </Badge>
-              ) : (
-                <Badge tone="off">Belum terhubung</Badge>
-              )}
+          {stravaReady === true && (
+            <div>
+              <div className="row" style={{ marginBottom: 6 }}>
+                <strong style={{ fontSize: 13 }}>Strava</strong>
+                {auth?.providers?.strava?.connected ? (
+                  <Badge tone="ok">
+                    Terhubung{auth.providers.strava.athlete ? `: ${auth.providers.strava.athlete}` : ""}
+                  </Badge>
+                ) : (
+                  <Badge tone="off">Belum terhubung</Badge>
+                )}
+              </div>
+              <div className="row">
+                {!auth?.providers?.strava?.connected && (
+                  <button onClick={loginStrava}>Masuk dengan Strava</button>
+                )}
+                {auth?.providers?.strava?.connected && (
+                  <>
+                    <button
+                      className="ghost"
+                      onClick={() => {
+                        const id = auth?.providers?.strava?.athlete_id;
+                        if (id) void navigator.clipboard.writeText(String(id));
+                      }}
+                    >
+                      Salin ID Strava
+                    </button>
+                    <button className="ghost" onClick={() => void logout("strava")}>
+                      Putuskan Strava
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
-            <div className="row">
-              {!auth?.providers?.strava?.connected && (
-                <button onClick={loginStrava}>Masuk dengan Strava</button>
-              )}
-              {auth?.providers?.strava?.connected && (
-                <>
-                  <button
-                    className="ghost"
-                    onClick={() => {
-                      const id = auth?.providers?.strava?.athlete_id;
-                      if (id) void navigator.clipboard.writeText(String(id));
-                    }}
-                  >
-                    Salin ID Strava
-                  </button>
-                  <button className="ghost" onClick={() => void logout("strava")}>
-                    Putuskan Strava
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </Card>
 
