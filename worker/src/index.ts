@@ -378,7 +378,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     const state = url.searchParams.get("state") ?? "";
     const code = url.searchParams.get("code") ?? "";
     const error = url.searchParams.get("error");
-    const frontend = env.FRONTEND_URL ?? "https://fajarnurm.github.io/runninglab/";
+    const frontend = env.FRONTEND_URL ?? "/";
     if (error) return Response.redirect(`${frontend}#error=${encodeURIComponent(error)}`, 302);
     const pendingRow = await store.loadPending(env.DB, state);
     if (!pendingRow || !code) return Response.redirect(`${frontend}#error=state`, 302);
