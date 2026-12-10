@@ -21,6 +21,10 @@ export interface Env {
   APP_BASE_URL?: string;
   STRAVA_CLIENT_ID?: string;
   STRAVA_CLIENT_SECRET?: string;
+  /** Bila diisi, login Strava hanya untuk yang tahu kode ini. */
+  CLUB_INVITE_CODE?: string;
+  /** Daftar athlete ID Strava yang boleh memakai aplikasi (dipisah koma). */
+  STRAVA_ALLOWED_ATHLETES?: string;
 }
 
 const CORS = {
@@ -327,6 +331,26 @@ async function handle(req: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/api/strava/login" && method === "GET") {
+    const invite = (url.searchParams.get("invite") ?? "").trim();
+    if (
+      env.STRAVA_CLIENT_ID &&
+      env.STRAVA_CLIENT_SECRET &&
+      env.CLUB_INVITE_CODE &&
+      invite !== env.CLUB_INVITE_CODE
+    ) {
+      return new Response(
+        `<!doctype html><meta charset="utf-8"><title>Perlu kode undangan</title>
+         <div style="font-family:system-ui;max-width:34rem;margin:12vh auto;padding:24px;border:1px solid #e5e5e5;border-radius:12px">
+           <h1 style="font-size:1.05rem;margin:0 0 8px">Perlu kode undangan club</h1>
+           <p style="color:#555;font-size:14px;line-height:1.5">
+             Login Strava di server ini dibatasi untuk anggota club. Minta kode undangan ke admin.
+           </p>
+           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Kembali ke dashboard</a></p>
+         </div>`,
+        { status: 403, headers: { "content-type": "text/html; charset=utf-8" } },
+      );
+    }
+
     if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET) {
       return new Response(
         `<!doctype html><meta charset="utf-8"><title>Strava belum aktif</title>
@@ -364,6 +388,18 @@ async function handle(req: Request, env: Env): Promise<Response> {
         env.STRAVA_CLIENT_SECRET!,
         code,
       );
+      const allowed = (env.STRAVA_ALLOWED_ATHLETES ?? "")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      if (allowed.length > 0 && !allowed.includes(String(token.athlete_id ?? ""))) {
+        await store.dropPending(env.DB, state);
+        return Response.redirect(
+          `${frontend}#error=${encodeURIComponent("Akun Strava ini tidak ada di daftar anggota club")}`,
+          302,
+        );
+      }
+
       await store.saveToken(env.DB, pendingRow.user_id, "strava", {
         access_token: token.access_token,
         refresh_token: token.refresh_token,

@@ -116,10 +116,25 @@ Rahasia (lewat `wrangler secret put`):
 |---|---|
 | `STRAVA_CLIENT_ID` | Client ID aplikasi Strava |
 | `STRAVA_CLIENT_SECRET` | Client Secret aplikasi Strava |
+| `CLUB_INVITE_CODE` | opsional. Bila diisi, `/api/strava/login` menolak tanpa `?invite=<kode>` |
+| `STRAVA_ALLOWED_ATHLETES` | opsional. Daftar athlete ID Strava yang boleh terhubung, dipisah koma |
 
 Selama dua secret itu belum diisi, `GET /api/config` mengembalikan `strava_configured: false`,
-tombol Strava menampilkan keterangan, dan `/api/strava/login` menjawab 503 dengan halaman
-penjelasan.
+bagian Strava **disembunyikan** dari menu Koneksi, dan `/api/strava/login` menjawab 503 dengan
+halaman penjelasan. Deployment publik saat ini berjalan tanpa kredensial Strava: hanya login
+COROS yang aktif.
+
+Bila nanti Strava ingin dinyalakan di alamat publik, pasang dua pengaman tambahan supaya
+kredensial Anda tidak bisa dipakai orang luar:
+
+```bash
+npx wrangler secret put CLUB_INVITE_CODE          # kode undangan, mis. 4 kata acak
+npx wrangler secret put STRAVA_ALLOWED_ATHLETES   # mis. 164787347,123456789
+```
+
+`CLUB_INVITE_CODE` memblokir pendaftaran OAuth tanpa kode, dan `STRAVA_ALLOWED_ATHLETES` menolak
+akun Strava di luar daftar sebelum tokennya disimpan. Untuk pemakaian pribadi, jalankan versi
+lokal (`wrangler dev`) dengan secret Anda sendiri.
 
 ## Menyiapkan Strava (sekali, oleh pemilik aplikasi)
 
