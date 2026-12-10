@@ -10,6 +10,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const [apiUrl, setApiUrl] = useState(apiBase() || window.location.origin);
   const [apiKey, setApiKey] = useState(apiToken());
+  const [stravaReady, setStravaReady] = useState<boolean | null>(null);
 
   const sync = async () => {
     setBusy("sync");
@@ -60,7 +61,18 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
     }
   };
 
+  useEffect(() => {
+    api
+      .config()
+      .then((c) => setStravaReady(Boolean(c.strava_configured)))
+      .catch(() => setStravaReady(null));
+  }, []);
+
   const loginStrava = () => {
+    if (stravaReady === false) {
+      setMsg("Strava belum diaktifkan di server. Pemilik aplikasi perlu memasang Client ID & Secret sekali saja.");
+      return;
+    }
     window.location.href = api.stravaLoginUrl();
   };
 

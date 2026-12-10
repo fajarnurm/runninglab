@@ -4,6 +4,8 @@ import { McpClient } from "./mcp";
 import * as coros from "./coros";
 import * as strava from "./strava";
 import { parseRecords, toActivity } from "./parsers";
+import * as club from "./club";
+import * as clubStore from "./club-store";
 import * as health from "./health";
 import * as plan from "./plan";
 import * as route from "./route";
@@ -204,10 +206,19 @@ async function handle(req: Request, env: Env): Promise<Response> {
         "wellness",
         "recommendations",
         "route",
+        "club",
         "source",
         "coros",
         "strava",
       ],
+    });
+  }
+
+  if (path === "/api/config" && method === "GET") {
+    return json({
+      strava_configured: Boolean(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET),
+      frontend_url: env.FRONTEND_URL ?? null,
+      mcp_url: env.MCP_URL,
     });
   }
 
@@ -317,7 +328,19 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/strava/login" && method === "GET") {
     if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET) {
-      return fail("STRAVA_CLIENT_ID/SECRET belum dipasang di Worker", 500);
+      return new Response(
+        `<!doctype html><meta charset="utf-8"><title>Strava belum aktif</title>
+         <div style="font-family:system-ui;max-width:34rem;margin:12vh auto;padding:24px;border:1px solid #e5e5e5;border-radius:12px">
+           <h1 style="font-size:1.05rem;margin:0 0 8px">Strava belum aktif di server ini</h1>
+           <p style="color:#555;font-size:14px;line-height:1.5">
+             Pemilik aplikasi perlu memasang <code>STRAVA_CLIENT_ID</code> dan
+             <code>STRAVA_CLIENT_SECRET</code> sekali saja. Setelah itu tombol Masuk dengan
+             Strava berfungsi untuk semua anggota club.
+           </p>
+           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Kembali ke dashboard</a></p>
+         </div>`,
+        { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
+      );
     }
     const { userId, token } = await sessionOrCreate(req, env);
     const base = env.APP_BASE_URL ?? url.origin;
@@ -387,6 +410,84 @@ async function handle(req: Request, env: Env): Promise<Response> {
   }
 
   // --- pilihan sumber ---
+  // ---------- club & leaderboard ----------
+  if (path === "/api/club/me" && method === "GET") {
+    const userId = await requireUser(req, env);
+    if (!userId) return json({ joined: false, display_name: null });
+    const [member, names] = await Promise.all([
+      clubStore.membership(env.DB, userId),
+      clubStore.memberNames(env.DB),
+    ]);
+    return json({
+      club: { id: clubStore.CLUB_ID, name: clubStore.CLUB_NAME },
+      joined: Boolean(member),
+      display_name: member?.display_name ?? null,
+      member_count: names.length,
+      members: names,
+    });
+  }
+
+  if (path === "/api/club/join" && method === "POST") {
+    const userId = await requireUser(req, env);
+    if (!userId) return fail("Masuk dengan Strava atau COROS dulu", 401);
+    const body: any = await req.json().catch(() => ({}));
+    const name = String(body.display_name ?? "").trim().slice(0, 40);
+    if (name.length < 2) return fail("Nama tampilan minimal 2 karakter");
+    await clubStore.joinClub(env.DB, userId, name);
+    return json({ ok: true, display_name: name });
+  }
+
+  if (path === "/api/club/leave" && method === "POST") {
+    const userId = await requireUser(req, env);
+    if (!userId) return fail("Belum ada sesi", 401);
+    await clubStore.leaveClub(env.DB, userId);
+    return json({ ok: true });
+  }
+
+  if (path === "/api/club/leaderboard" && method === "GET") {
+    const userId = await requireUser(req, env);
+    const weekParam = url.searchParams.get("week") ?? "0";
+    const thisWeek = club.weekStart(new Date());
+
+    let start: Date;
+    let end: Date;
+    let label: string;
+
+    if (weekParam === "month") {
+      start = club.addDays(thisWeek, -21);
+      end = club.addDays(thisWeek, 7);
+      label = "4 minggu terakhir";
+    } else {
+      const offset = Number.parseInt(weekParam, 10);
+      const safe = Number.isFinite(offset) ? Math.max(-12, Math.min(0, offset)) : 0;
+      start = club.addDays(thisWeek, safe * 7);
+      end = club.addDays(start, 7);
+      label = safe === 0 ? "Minggu ini" : `${Math.abs(safe)} minggu lalu`;
+    }
+
+    const since = club.ymd(club.addDays(start, -1));
+    const rows = await clubStore.memberActivities(env.DB, since);
+    const mapped = rows.map((r) => ({
+      date: r.date,
+      sport_type: r.sport_type,
+      distance_km: r.distance_km,
+      pace_sec_per_km: r.pace_sec_per_km,
+      gain_m: r.gain_m,
+      display_name: r.display_name,
+    }));
+
+    const leaderboard = club.buildLeaderboard(mapped, club.ymd(start), club.ymd(end));
+    const member = userId ? await clubStore.membership(env.DB, userId) : null;
+
+    return json({
+      club: { id: clubStore.CLUB_ID, name: clubStore.CLUB_NAME },
+      period: { label, start: club.ymd(start), end: club.ymd(club.addDays(end, -1)) },
+      active_members: new Set(rows.map((r) => r.display_name)).size,
+      rows: leaderboard,
+      me: member?.display_name ?? null,
+    });
+  }
+
   if (path === "/api/source" && method === "GET") {
     const userId = await requireUser(req, env);
     if (!userId) return json({ active: "coros", sources: [] });

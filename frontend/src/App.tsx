@@ -8,9 +8,18 @@ import Trends from "./pages/Trends";
 import WellnessPage from "./pages/Wellness";
 import Training from "./pages/Training";
 import RoutePage from "./pages/Route";
+import LeaderboardPage from "./pages/Leaderboard";
 import Settings from "./pages/Settings";
 
-type Page = "overview" | "runs" | "trends" | "wellness" | "training" | "route" | "settings";
+type Page =
+  | "overview"
+  | "runs"
+  | "trends"
+  | "wellness"
+  | "training"
+  | "route"
+  | "leaderboard"
+  | "settings";
 
 const NAV: { id: Page; label: string; sub: string; feature?: string }[] = [
   { id: "overview", label: "Ringkasan", sub: "Kesiapan dan aktivitas terbaru" },
@@ -19,6 +28,7 @@ const NAV: { id: Page; label: string; sub: string; feature?: string }[] = [
   { id: "wellness", label: "Kesehatan", sub: "Tidur, HRV, RHR, VO2max, beban latihan", feature: "wellness" },
   { id: "training", label: "Menu Latihan", sub: "Rekomendasi program dari data Anda", feature: "recommendations" },
   { id: "route", label: "Rute dan Race", sub: "Bedah GPX dan strategi trail race", feature: "route" },
+  { id: "leaderboard", label: "Leaderboard", sub: "Papan skor mingguan anggota club", feature: "club" },
   { id: "settings", label: "Koneksi", sub: "OAuth COROS, sync, tool MCP" },
 ];
 
@@ -108,6 +118,7 @@ export default function App() {
             {page === "wellness" && <WellnessPage />}
             {page === "training" && <Training />}
             {page === "route" && <RoutePage />}
+            {page === "leaderboard" && <LeaderboardPage />}
             {page === "settings" && <Settings auth={auth} onAuthChange={refreshAuth} />}
           </>
         )}

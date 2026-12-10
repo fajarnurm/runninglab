@@ -1,5 +1,7 @@
 import type {
   AuthStatus,
+  ClubMe,
+  LeaderboardResp,
   Recommendation,
   RouteOut,
   RunsResp,
@@ -177,6 +179,15 @@ export const api = {
 
   tools: () => call<{ count: number; tools: { name: string; description: string }[] }>("/tools"),
 
+  config: () => call<{ strava_configured: boolean; mcp_url: string }>("/config"),
+  clubMe: () => call<ClubMe>("/club/me"),
+  clubJoin: (displayName: string) =>
+    call<{ ok: boolean; display_name: string }>("/club/join", {
+      method: "POST",
+      body: JSON.stringify({ display_name: displayName }),
+    }),
+  clubLeave: () => call<{ ok: boolean }>("/club/leave", { method: "POST", body: "{}" }),
+  leaderboard: (week: string) => call<LeaderboardResp>(`/club/leaderboard?week=${encodeURIComponent(week)}`),
   source: () => call<SourceInfo>("/source"),
   setSource: (source: SourceId) =>
     call<{ ok: boolean; active: SourceId }>("/source", {

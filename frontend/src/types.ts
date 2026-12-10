@@ -183,3 +183,29 @@ export type RouteOut = {
     pacing_rules: string[];
   };
 };
+
+export type LeaderRow = {
+  rank: number;
+  athlete: string;
+  distance_km: number;
+  runs: number;
+  longest_km: number;
+  avg_pace_sec: number;
+  elev_gain_m: number;
+};
+
+export type LeaderboardResp = {
+  club: { id: string; name: string };
+  period: { label: string; start: string; end: string };
+  active_members: number;
+  rows: LeaderRow[];
+  me: string | null;
+};
+
+export type ClubMe = {
+  club?: { id: string; name: string };
+  joined: boolean;
+  display_name: string | null;
+  member_count?: number;
+  members?: string[];
+};

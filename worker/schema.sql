@@ -73,3 +73,18 @@ CREATE TABLE IF NOT EXISTS tracks (
   fetched_at TEXT NOT NULL,
   PRIMARY KEY (user_id, source, label_id)
 );
+
+-- Club dan keanggotaan (opt-in): papan skor dihitung dari aktivitas masing-masing anggota.
+CREATE TABLE IF NOT EXISTS clubs (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS club_members (
+  club_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  joined_at TEXT NOT NULL,
+  PRIMARY KEY (club_id, user_id)
+);
