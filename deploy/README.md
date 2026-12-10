@@ -1,3 +1,7 @@
+> **ARSIP.** Berkas ini menjelaskan deploy backend **Rust** lama (Docker/Fly/Render).
+> Produksi sekarang memakai Cloudflare Worker + D1 di `worker/`, lihat
+> [../worker/README.md](../worker/README.md) dan README utama.
+
 # Menaruh backend di internet (agar dashboard bisa dibuka dari mana saja)
 
 GitHub Pages hanya menyajikan berkas statis, jadi situs `https://fajarnurm.github.io/runninglab/`
