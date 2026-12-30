@@ -140,6 +140,7 @@
 .recap-wizard-panel.is-forward { animation: recap-step-in-forward 210ms cubic-bezier(.2,.7,.25,1) both; }
 .recap-wizard-panel.is-back { animation: recap-step-in-back 210ms cubic-bezier(.2,.7,.25,1) both; }
 .recap-step-intro { margin: -5px 0 2px; }
+.recap-template-note { align-self: center; margin: 0; font-size: 13px; }
 .recap-wizard-actions { position: sticky; bottom: 8px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; margin-top: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(12px); }
 .recap-wizard-ready { color: var(--muted); font-size: 12px; text-align: right; }
 @keyframes recap-step-in-forward { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }

@@ -576,13 +576,14 @@ export default function RecapPage() {
             <h3>{mode === "share" ? "Daily Activity settings" : "Year of Sport Recap settings"}</h3>
             <p className="muted recap-step-intro">Choose the animation and add the details you want people to see.</p>
             <div className="recap-fields">
-              <label>Template <select value={template} onChange={(e) => {
+              {mode === "recap" ? <label>Template <select value={template} onChange={(e) => {
                 const next = e.target.value as "circle" | "flight" | "routeflight";
                 setTemplate(next); setPlaying(false); setDurationSeconds(null);
                 if (next !== "circle" && backgroundMode === "map") setBackgroundMode("light");
                 setTime(recapPulseTime(scene, { ...design, template: next, durationSeconds: undefined }));
               }}><option value="circle">Circle</option><option value="flight">Flight &amp; Globe</option><option value="routeflight">Route Flight</option></select></label>
-              {template === "routeflight" && <small className="muted">The camera flies through the 3D routes, highlights up to four activities, then gathers the routes into a globe.</small>}
+                : <p className="muted recap-template-note">Daily Activity uses the Circle template.</p>}
+              {mode === "recap" && template === "routeflight" && <small className="muted">The camera flies through the 3D routes, highlights up to four activities, then gathers the routes into a globe.</small>}
               <label>Animation duration <select value={durationSeconds === null ? "auto" : "custom"} onChange={(e) => {
                 setPlaying(false); setDurationSeconds(e.target.value === "auto" ? null : duration);
               }}><option value="auto">Automatic</option><option value="custom">Custom</option></select></label>
