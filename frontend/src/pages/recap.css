@@ -6,6 +6,7 @@
 }
 .recap-workspace:not(.is-previewing) { grid-template-columns: minmax(0, 760px); }
 .recap-settings, .recap-fieldset, .recap-fields { display: grid; gap: 14px; min-width: 0; }
+.recap-settings { grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: calc(100vh - 190px); min-height: calc(100svh - 190px); }
 .recap-fieldset { border: 0; padding: 0; margin: 0; }
 .recap-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .recap-fields { color: var(--text); }
@@ -135,11 +136,11 @@
 .recap-wizard-progress button.active span { color: #1b1611; border-color: #fc8d4e; background: #fc8d4e; }
 .recap-wizard-progress button.complete { color: var(--accent); cursor: pointer; }
 .recap-wizard-progress button.complete span { border-color: var(--accent); }
-.recap-wizard-panel { display: grid; gap: 14px; min-width: 0; }
+.recap-wizard-panel { display: grid; align-content: start; gap: 14px; min-width: 0; }
 .recap-wizard-panel.is-forward { animation: recap-step-in-forward 210ms cubic-bezier(.2,.7,.25,1) both; }
 .recap-wizard-panel.is-back { animation: recap-step-in-back 210ms cubic-bezier(.2,.7,.25,1) both; }
 .recap-step-intro { margin: -5px 0 2px; }
-.recap-wizard-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recap-wizard-actions { position: sticky; bottom: 8px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; margin-top: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(12px); }
 .recap-wizard-ready { color: var(--muted); font-size: 12px; text-align: right; }
 @keyframes recap-step-in-forward { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes recap-step-in-back { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
@@ -180,5 +181,5 @@
   .recap-workspace.is-previewing .recap-controls { grid-column: 2; display: grid; gap: 6px; }
   .recap-workspace.is-previewing .recap-scrub { min-width: 0; }
   .recap-workspace.is-previewing .recap-export, .recap-workspace.is-previewing .recap-help, .recap-workspace.is-previewing .recap-progress { grid-column: 1 / -1; }
-  .recap-wizard-actions { position: sticky; bottom: 8px; z-index: 2; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .recap-settings { min-height: calc(100vh - 175px); min-height: calc(100svh - 175px); }
 }

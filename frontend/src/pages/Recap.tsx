@@ -674,6 +674,21 @@ export default function RecapPage() {
           </section>}
         </fieldset>
         {(error || message) && <p className={error ? "err" : "muted"} role="status">{error || message}</p>}
+        {wizardStep === 4 && <section className="card recap-download">
+          <h3>Download your recap</h3>
+          <p className="muted recap-step-intro">Choose an image, a video, or the complete package.</p>
+          <div className="recap-export">
+            <button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady || progress !== null} onClick={() => void savePng()}>Download PNG</button>
+            {progress === null
+              ? <><button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady} onClick={() => void saveVideo()}>Download MP4 ({duration} sec)</button>
+                <button type="button" disabled={!scene.activities.length || !mediaReady} onClick={() => void savePackage()}>Download PNG + MP4 package</button></>
+              : <button type="button" className="ghost" onClick={() => abort.current?.abort()}>Cancel export</button>}
+          </div>
+          {progress !== null && <div role="status" className="recap-progress">
+            <progress max={1} value={progress} /> {Math.round(progress * 100)}%
+          </div>}
+          <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>
+        </section>}
         <div className="recap-wizard-actions">
           <button type="button" className="ghost" onClick={() => wizardStep === 0 ? changeMode() : goToWizardStep(wizardStep - 1)}>
             {wizardStep === 0 ? "Back to output" : "Back"}
@@ -705,17 +720,6 @@ export default function RecapPage() {
           <button type="button" className="ghost" disabled={progress !== null}
             onClick={() => { setPlaying(false); setTime(pulseTime); }}>Go to pulse</button>
         </div>
-        {wizardStep === 4 && <div className="recap-export">
-          <button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady || progress !== null} onClick={() => void savePng()}>Download PNG</button>
-          {progress === null
-            ? <><button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady} onClick={() => void saveVideo()}>Download MP4 ({duration} sec)</button>
-              <button type="button" disabled={!scene.activities.length || !mediaReady} onClick={() => void savePackage()}>Download PNG + MP4 package</button></>
-            : <button type="button" className="ghost" onClick={() => abort.current?.abort()}>Cancel export</button>}
-        </div>}
-        {wizardStep === 4 && progress !== null && <div role="status" className="recap-progress">
-          <progress max={1} value={progress} /> {Math.round(progress * 100)}%
-        </div>}
-        {wizardStep === 4 && <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. PNG uses the current frame. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>}
       </section>}
     </div>
   );
