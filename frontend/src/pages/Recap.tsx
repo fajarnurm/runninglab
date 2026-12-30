@@ -479,7 +479,7 @@ export default function RecapPage() {
   );
 
   return (
-    <div className="recap-workspace">
+    <div className={`recap-workspace${wizardStep === 4 ? " is-previewing" : ""}`}>
       <div className="recap-settings">
         <div className="recap-mode-bar">
           <strong>{mode === "share" ? "Daily Activity" : "Year of Sport Recap"}</strong>
@@ -488,6 +488,7 @@ export default function RecapPage() {
         <nav className="recap-wizard-progress" aria-label="Recap setup progress">
           {wizardSteps.map((title, index) => (
             <button key={title} type="button" className={index === wizardStep ? "active" : index < wizardStep ? "complete" : ""}
+              aria-label={`Step ${index + 1}: ${title}${index < wizardStep ? ", completed; go back" : index === wizardStep ? ", current step" : ", upcoming"}`}
               aria-current={index === wizardStep ? "step" : undefined} onClick={() => index < wizardStep && goToWizardStep(index)}
               disabled={index >= wizardStep}>
               <span>{index < wizardStep ? "✓" : index + 1}</span><small>{title}</small>
