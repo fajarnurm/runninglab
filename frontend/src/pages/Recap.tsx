@@ -312,7 +312,6 @@ export default function RecapPage() {
       const result = await createOpenFreeMapRouteImage(row.data, mapStyle, controller.signal);
       mapDispose.current?.(); mapDispose.current = result.dispose;
       setMapImage(result.image); setMapRoute(result.route); setMapForKey(`${row.key}:${mapStyle}`);
-      setMessage("Peta rute siap.");
     } catch (e) {
       if (!controller.signal.aborted) setMapError(e instanceof Error ? e.message : "Peta rute gagal dibuat.");
     } finally {
