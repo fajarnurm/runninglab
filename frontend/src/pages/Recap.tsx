@@ -5,7 +5,7 @@ import { distance, type Point } from "../recap";
 import { acceptsShareImport } from "../recapShare";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { activityCalendarDate, withGpxZone, type GpxZone, readRecapFile, totals, type RecapActivity, type Sport } from "../recap";
-import { drawRecap, drawVideoCredit, prepareScene, recapDuration, recapDurationRange, recapPulseTime, PULSE_TIME, DARK_BACKGROUND, type RecapBackgroundMode, type RecapDesign } from "../recapCanvas";
+import { drawRecap, drawVideoCredit, prepareScene, recapDuration, recapDurationRange, recapPulseTime, DARK_BACKGROUND, type RecapBackgroundMode, type RecapDesign } from "../recapCanvas";
 import { DEFAULT_PALETTE, PALETTE_PRESETS, type RecapPalette } from "../recapFlight";
 import { canvasPng, downloadBlob, exportRecapVideo, pulsePng } from "../recapExport";
 import { createOpenFreeMapRouteImage, type RecapMapStyle } from "../recapOpenFreeMap";
@@ -73,7 +73,7 @@ export default function RecapPage() {
   const lightColors = useRef({ paper: DEFAULT_PALETTE.paper, apricot: DEFAULT_PALETTE.apricot, other: DEFAULT_PALETTE.other });
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [sound, setSound] = useState(false);
-  const [time, setTime] = useState(PULSE_TIME);
+  const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [importing, setImporting] = useState(false);
   const [corosBusy, setCorosBusy] = useState(false);
@@ -376,7 +376,7 @@ export default function RecapPage() {
     setActivities([]); setCorosRows([]); setCorosRouteNote(""); setGpxZone("WIB"); setProfileFile(null); setBackgroundFile(null); setBackgroundZoom(1); setBackgroundPan([0, 0]); setAudioFile(null);
     setName(""); setLabel(mode === "share" ? "Daily Activity" : "Running Journey");
     setShareTitle("DAILY ACTIVITY"); setFooter("Every Activity Counts");
-    setYear(String(new Date().getFullYear())); setSound(false); setTime(PULSE_TIME);
+    setYear(String(new Date().getFullYear())); setSound(false); setTime(0);
     setTemplate("circle"); setPalette({ ...DEFAULT_PALETTE }); setPreset("Classic sport");
     setBackgroundMode("light");
     lightColors.current = { paper: DEFAULT_PALETTE.paper, apricot: DEFAULT_PALETTE.apricot, other: DEFAULT_PALETTE.other };
