@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  // GitHub Pages project page: https://<user>.github.io/runninglab/
   base: process.env.VITE_BASE ?? "/",
   plugins: [react()],
   server: {
@@ -17,5 +16,9 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
+    modulePreload: false,
+    rollupOptions: {
+      output: { inlineDynamicImports: true },
+    },
   },
 });

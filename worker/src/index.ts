@@ -569,6 +569,14 @@ async function handle(req: Request, env: Env): Promise<Response> {
     });
   }
 
+  if (path === "/api/recap/activities" && method === "GET") {
+    const userId = await requireUser(req, env);
+    if (!userId) return fail("Masuk dan hubungkan COROS untuk memilih aktivitas", 401);
+    const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") ?? 300)));
+    const rows = await store.viewActivities(env.DB, userId, "coros");
+    return json({ rows: rows.filter(row => Boolean(row.label_id)).slice(0, limit) });
+  }
+
   if (path === "/api/summary" && method === "GET") {
     const userId = await requireUser(req, env);
     if (!userId) return json({ days: 0, summary: emptySummary(), source: "coros" });

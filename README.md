@@ -47,7 +47,24 @@ Alamat API ditanam saat build (`VITE_API_BASE`) dan masih bisa diubah dari menu
 | **Menu Latihan** | Program mingguan dari data nyata (VO2max / trail / ambang / aerobik) |
 | **Rute dan Race** | Analisis GPX: profil elevasi, split per km, grade, strategi pacing, nutrisi |
 | **Leaderboard** | Papan skor club: Rank, Athlete, Distance, Runs, Longest, Avg Pace, Elev Gain. Periode mingguan 4 minggu terakhir, semua kolom bisa di-sort |
+| **Recap** | Membuat PNG dan Reel MP4 vertikal dari file aktivitas FIT atau GPX |
 | **Koneksi** | Login COROS/Strava, sync, panduan masuk, pengaturan lanjutan |
+
+### Recap gambar dan Reel
+
+1. Buka **Recap**, lalu pilih file FIT, GPX, atau ZIP yang berisi file aktivitas COROS atau Strava. File FIT dan GPX di dalam folder ZIP juga dibaca. Setiap file mewakili satu aktivitas.
+2. Pilih tahun recap. Aktivitas bertanggal di luar tahun tersebut dikecualikan. File tanpa tanggal tetap dihitung dan ditandai pada ringkasan.
+3. Isi nama, label, teks bawah, serta foto profil. Latar dapat memakai foto atau video. Video latar diputar tanpa audio dan diulang bila lebih pendek dari Reel.
+4. Putar atau geser waktu pratinjau. Tombol **Ke pulse** menampilkan momen pulse untuk diunduh sebagai PNG. PNG juga dapat diambil dari frame lain.
+5. Pilih **Unduh paket PNG + MP4** untuk cover pulse dan video senyap. Jika **Sertakan suara** diaktifkan, paket juga berisi video bersuara. Ekspor PNG atau MP4 sendiri tetap tersedia. Jika suara diaktifkan tanpa file audio, ekspor memakai bunyi pulse. File audio opsional disejajarkan dengan energi bass terbesar pada delapan detik terakhir dari maksimal 30 detik pertama.
+
+Pada **Tampilan recap**, pilih **Circle** atau **Flight & Globe**. Flight & Globe menerbangkan kamera melewati rute kronologis, berhenti pada race yang ditandai, lalu menggerakkan setiap rute ke posisinya pada globe. Rute yang sudah dilewati tetap terlihat hingga globe terbentuk. Tandai race dan olahraga pada daftar aktivitas. Nama, tanggal, jarak, dan waktu race berasal dari file atau isian pengguna. Bentuk aktivitas indoor tanpa GPS bersifat ilustratif. Durasi otomatis dan rentang pilihan menyesuaikan jumlah aktivitas serta waktu baca race. Pilih **Atur sendiri** untuk mengubah durasi. Palet menyediakan preset dan pemilih warna untuk tiap olahraga, garis lain, serta dua warna latar.
+
+Ekspor video menggunakan 1080 × 1920, 30 fps, selama 30 detik. Browser perlu mendukung WebCodecs H.264 dan, untuk suara, AAC. Chrome atau Edge terbaru dapat dicoba jika encoder tidak tersedia. Ekspor berlangsung di perangkat dan dapat memerlukan waktu serta memori besar. File aktivitas, ZIP, dan media diproses di browser dan tidak dikirim ke Worker. Hanya entri FIT dan GPX yang dibaca dari ZIP. Setelah ekspor video atau paket selesai, gagal, atau dibatalkan, data sesi dibersihkan dari aplikasi dan URL media dilepas. File asli dan hasil unduhan di perangkat tetap utuh.
+
+Rute dipisahkan menurut segmen GPX atau jeda GPS FIT. Pada FIT, titik sensor tanpa koordinat dilewati, dan rute diputus jika jarak antartitik melebihi 200 m atau jeda waktu melebihi 30 detik. Rute dinormalisasi dan disederhanakan untuk tampilan. Aktivitas tanpa GPS tetap masuk hitungan. FIT memakai jarak, timer, dan elevasi sesi yang tercatat. GPX memakai jarak antartitik, selisih waktu titik, dan jumlah kenaikan elevasi. Nilai yang tidak tersedia tidak diestimasi dan total ditandai sebagai parsial pada formulir.
+
+Untuk menjalankan pengujian perhitungan dan pembacaan FIT, gunakan Node.js 22.6 atau lebih baru dan jalankan `npm test` di folder `frontend`.
 
 ### Peta jalur GPS
 
@@ -190,6 +207,7 @@ Project ini memakai rulebook antislop (`npx antislop-ai`, versi 4.1.0) untuk ker
 
 Konsekuensi yang diterapkan: tanpa emoji dekoratif, tanpa karakter em dash pada teks aplikasi,
 permukaan datar (tanpa gradient dekoratif), target sentuh 44px di mobile.
+Latar hasil ekspor Recap memakai gradasi sesuai desain Reel yang diminta.
 
 ## Catatan
 
@@ -197,3 +215,14 @@ permukaan datar (tanpa gradient dekoratif), target sentuh 44px di mobile.
 - MCP COROS mengembalikan teks terformat; `worker/src/parsers.ts` mem-parse baris
   `N. Sport(<kode>) — <tanggal>` beserta `Duration/Distance/Average Pace/Average Heart Rate/Calories`.
 - `backend/` (Rust) tidak dipakai produksi. Isinya disimpan sebagai referensi historis.
+
+## Route Flight
+
+Template Route Flight tersedia di halaman Recap untuk mode rangkuman dan Share.
+Kamera mengikuti lintasan 3D, berhenti pada maksimal empat sorotan, lalu rute
+berkumpul menjadi bola. Sorotan mencakup aktivitas GPS terpanjang yang memiliki
+jarak tercatat dan race yang ditandai. Aktivitas tanpa GPS tetap masuk statistik.
+Warna, latar, durasi 25�60 detik, dan ekspor mengikuti pengaturan Recap.
+
+Referensi animasi [frupsie/recapnimation_runs](https://github.com/frupsie/recapnimation_runs)
+menggunakan lisensi MIT. Lihat `THIRD_PARTY_NOTICES.md` untuk atribusi.

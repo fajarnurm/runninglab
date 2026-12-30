@@ -1,4 +1,5 @@
 import type {
+  Activity,
   AuthStatus,
   ClubMe,
   LeaderboardResp,
@@ -144,6 +145,7 @@ export const api = {
     }),
 
   runs: (kind: string, days: number) => call<RunsResp>(`/runs?kind=${kind}&days=${days}`),
+  recapCorosActivities: () => call<{ rows: Activity[] }>("/recap/activities?limit=300"),
   trends: (granularity: string, kind: string, periods = 24) =>
     call<{ granularity: string; kind: string; buckets: TrendBucket[] }>(
       `/trends?granularity=${granularity}&kind=${kind}&periods=${periods}`,
