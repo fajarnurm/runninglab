@@ -66,6 +66,7 @@ Sesi dashboard berupa token acak yang disimpan di localStorage dan dikirim sebag
 cd worker
 npm install
 npx wrangler login                 # buka browser, login akun Cloudflare Anda
+cp wrangler.example.toml wrangler.toml
 
 npx wrangler d1 create runninglab  # salin database_id ke wrangler.toml
 npx wrangler d1 execute runninglab --remote --file=schema.sql
@@ -78,6 +79,8 @@ npx wrangler deploy                # menghasilkan https://runninglab-api.<subdom
 
 Setelah deploy, di aplikasi Strava (https://www.strava.com/settings/api) isi
 **Authorization Callback Domain** dengan `<subdomain>.workers.dev`.
+Set `FRONTEND_URL` di `wrangler.toml` ke alamat frontend milik Anda sebelum deploy Worker.
+Repository ini tidak menyediakan API bersama; tiap deployer memakai Worker dan database D1 sendiri.
 
 Lalu bangun frontend menunjuk ke Worker tersebut:
 
@@ -88,8 +91,8 @@ MSYS_NO_PATHCONV=1 VITE_BASE="/runninglab/" \
   npx vite build --outDir dist-pages
 ```
 
-Alamat backend juga bisa diganti kapan saja dari menu **Koneksi > Alamat backend** tanpa
-membangun ulang.
+`VITE_API_BASE` harus menunjuk ke URL Worker milik Anda. Menu Connection tidak menyediakan
+input alamat backend; ubah variabel build lalu build ulang frontend jika URL Worker berubah.
 
 ## Uji lokal
 

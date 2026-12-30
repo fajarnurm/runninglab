@@ -29,3 +29,4 @@ HANDOFF.md
 # Cloudflare wrangler
 worker/.wrangler/
 worker/node_modules/
+worker/wrangler.toml

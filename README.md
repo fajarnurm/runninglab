@@ -3,7 +3,7 @@
 Dashboard latihan lari untuk diri sendiri dan club **Pelarian Funtake**.
 
 - **Aplikasi**: Cloudflare Pages
-- **API**: Cloudflare Worker (alamat diatur di `worker/wrangler.toml`)
+- **API**: Cloudflare Worker (setiap deployment memakai Worker milik deployer sendiri)
 - **Database**: Cloudflare D1 (`runninglab`)
 - **Sumber data**: COROS (MCP resmi) dan Strava (API v3), masing-masing akun login sendiri
 
@@ -33,8 +33,9 @@ coros-dash/
 ```
 
 Frontend statis dan API berjalan terpisah: UI di Cloudflare Pages memanggil Worker lewat HTTPS.
-Alamat API ditanam saat build (`VITE_API_BASE`) dan masih bisa diubah dari menu
-**Koneksi > Pengaturan lanjutan**.
+Alamat API ditanam saat build (`VITE_API_BASE`). Untuk self-hosting, deploy Worker milik Anda
+sendiri lalu arahkan frontend ke URL Worker tersebut; repository ini tidak memakai API milik
+maintainer sebagai backend default.
 
 ## Fitur
 
@@ -125,6 +126,9 @@ Semua di bawah `<alamat-api-anda>`.
 
 ## Konfigurasi Worker
 
+Salin `worker/wrangler.example.toml` menjadi `worker/wrangler.toml`, lalu isi konfigurasi milik
+Anda. File `worker/wrangler.toml` lokal diabaikan Git karena berisi konfigurasi deployment.
+
 Variabel (`worker/wrangler.toml`):
 
 | Variabel | Nilai |
@@ -133,7 +137,7 @@ Variabel (`worker/wrangler.toml`):
 | `COROS_ISSUER` | `https://mcp.coros.com` |
 | `MCP_SCOPE` | `openid offline_access mcp.tools` |
 | `FRONTEND_URL` | alamat Cloudflare Pages Anda |
-| `APP_BASE_URL` | alamat Worker Anda |
+| `APP_BASE_URL` | opsional; alamat Worker Anda jika memakai custom domain (tanpa ini Worker memakai origin request) |
 
 Rahasia (lewat `wrangler secret put`):
 
@@ -215,6 +219,7 @@ Perintah berikut memerlukan akun Cloudflare yang memiliki Worker dan Pages proje
 ```powershell
 cd worker
 npm install
+Copy-Item wrangler.example.toml wrangler.toml  # PowerShell; edit nilai D1 dan frontend
 npx wrangler deploy
 ```
 
@@ -224,12 +229,12 @@ Kembali ke root repository dengan `cd ..` (atau buka terminal baru di root) sebe
 cd frontend
 npm install
 $env:VITE_BASE="/"
-$env:VITE_API_BASE="https://api.fajarnurm.dev"
+$env:VITE_API_BASE="https://runninglab-api.<your-subdomain>.workers.dev"
 npm run build
 npx wrangler pages deploy dist --project-name runninglab --branch main
 ```
 
-`npm run build` menghasilkan file statis di `frontend/dist`. Jika deploy ke API Worker sendiri, ganti `VITE_API_BASE` dengan URL Worker tersebut. Pastikan `worker/wrangler.toml` sudah memakai database D1 dan variabel yang sesuai dengan akun tujuan.
+`npm run build` menghasilkan file statis di `frontend/dist`. Ganti contoh URL di `VITE_API_BASE` dengan URL Worker Anda dari output `npx wrangler deploy`. Atur `FRONTEND_URL` ke URL Pages Anda. Untuk custom API domain, siapkan domain milik Anda sendiri dan isi `APP_BASE_URL` serta `routes` di konfigurasi lokal.
 
 ## antislop
 
