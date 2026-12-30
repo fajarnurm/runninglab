@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, apiBase, apiToken, sessionToken, setApiBase, setApiToken, setSessionToken } from "../api";
+import { api, sessionToken, setSessionToken } from "../api";
 import type { AuthStatus } from "../types";
 import { Badge, Card, Loading } from "../components/ui";
 
@@ -8,8 +8,6 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [loginUrl, setLoginUrl] = useState<string | null>(null);
-  const [apiUrl, setApiUrl] = useState(apiBase() || window.location.origin);
-  const [apiKey, setApiKey] = useState(apiToken());
   const [stravaReady, setStravaReady] = useState<boolean | null>(null);
 
   const sync = async () => {
@@ -168,39 +166,6 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
           )}
         </div>
       </Card>
-
-      <details className="card" style={{ padding: 0 }}>
-        <summary style={{ padding: 14, cursor: "pointer", fontSize: 13 }}>Advanced settings</summary>
-        <div style={{ padding: "0 14px 14px" }}>
-          <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-            Hanya perlu diubah kalau Anda memakai backend lain. Bawaannya sudah menunjuk ke
-            Cloudflare Worker.
-          </p>
-          <div className="row" style={{ flexWrap: "wrap" }}>
-            <input
-              value={apiUrl}
-              onChange={(e) => setApiUrl(e.target.value)}
-              placeholder="https://your-api-address"
-              style={{ minWidth: 260 }}
-            />
-            <input
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Backend token (optional)"
-              type="password"
-            />
-            <button
-              onClick={() => {
-                setApiBase(apiUrl);
-                setApiToken(apiKey);
-                window.location.reload();
-              }}
-            >
-              Save and reload
-            </button>
-          </div>
-        </div>
-      </details>
 
       <Card title="Data sync">
         <div className="row">
