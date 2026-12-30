@@ -125,11 +125,12 @@
 .recap-mode-options input { margin-top: 4px; accent-color: var(--accent); }
 .recap-mode-options small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.5; }
 .recap-mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.recap-wizard-progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 2px 0 8px; padding: 0 2px; }
-.recap-wizard-progress button { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 38px; padding: 5px 7px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; text-align: left; font-size: 11px; }
+.recap-wizard-progress { display: flex; gap: 6px; margin: 2px 0 8px; padding: 0 2px 5px; overflow-x: auto; scrollbar-width: thin; }
+.recap-wizard-progress button { display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 112px; min-height: 58px; padding: 8px 9px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; text-align: left; font: inherit; font-size: 12px; transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease; }
+.recap-wizard-progress button:hover:not(:disabled) { transform: translateY(-1px); }
 .recap-wizard-progress button:disabled { opacity: 1; cursor: default; }
 .recap-wizard-progress button span { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; font-size: 10px; font-weight: 750; }
-.recap-wizard-progress button small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recap-wizard-progress button small { display: block; overflow: visible; color: inherit; font-size: 12px; font-weight: 600; line-height: 1.25; white-space: normal; }
 .recap-wizard-progress button.active { color: var(--text); background: var(--panel-2); }
 .recap-wizard-progress button.active span { color: #1b1611; border-color: #fc8d4e; background: #fc8d4e; }
 .recap-wizard-progress button.complete { color: var(--accent); cursor: pointer; }
@@ -171,8 +172,13 @@
   margin-right: 10px;
 }
 @media (max-width: 520px) {
-  .recap-wizard-progress { gap: 2px; }
-  .recap-wizard-progress button { justify-content: center; padding: 4px 2px; }
-  .recap-wizard-progress button small { display: none; }
+  .recap-wizard-progress { margin-right: -3px; }
+  .recap-wizard-progress button { flex: 0 0 112px; min-width: 112px; }
+  .recap-workspace.is-previewing .recap-preview { order: -1; display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+  .recap-workspace.is-previewing .recap-preview h3 { grid-column: 1 / -1; }
+  .recap-workspace.is-previewing .recap-preview canvas { grid-row: 2 / span 2; width: 100%; max-width: 132px; margin: 0; }
+  .recap-workspace.is-previewing .recap-controls { grid-column: 2; display: grid; gap: 6px; }
+  .recap-workspace.is-previewing .recap-scrub { min-width: 0; }
+  .recap-workspace.is-previewing .recap-export, .recap-workspace.is-previewing .recap-help, .recap-workspace.is-previewing .recap-progress { grid-column: 1 / -1; }
   .recap-wizard-actions { position: sticky; bottom: 8px; z-index: 2; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 }

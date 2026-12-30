@@ -479,7 +479,7 @@ export default function RecapPage() {
   );
 
   return (
-    <div className={`recap-workspace${wizardStep === 4 ? " is-previewing" : ""}`}>
+    <div className={`recap-workspace${wizardStep >= 1 ? " is-previewing" : ""}`}>
       <div className="recap-settings">
         <div className="recap-mode-bar">
           <strong>{mode === "share" ? "Daily Activity" : "Year of Sport Recap"}</strong>
@@ -687,7 +687,7 @@ export default function RecapPage() {
         </div>
       </div>
       </div>
-      {wizardStep === 4 && <section className="card recap-preview">
+      {wizardStep >= 1 && <section className="card recap-preview">
         <h3>9:16 preview</h3>
         <canvas className={`${backgroundMode === "transparent" ? "recap-checkerboard " : ""}${backgroundMode === "media" && background.media ? "recap-draggable" : ""}`}
           ref={canvas} width={1080} height={1920} aria-label="Vertical recap preview"
@@ -705,17 +705,17 @@ export default function RecapPage() {
           <button type="button" className="ghost" disabled={progress !== null}
             onClick={() => { setPlaying(false); setTime(pulseTime); }}>Go to pulse</button>
         </div>
-        <div className="recap-export">
+        {wizardStep === 4 && <div className="recap-export">
           <button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady || progress !== null} onClick={() => void savePng()}>Download PNG</button>
           {progress === null
             ? <><button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady} onClick={() => void saveVideo()}>Download MP4 ({duration} sec)</button>
               <button type="button" disabled={!scene.activities.length || !mediaReady} onClick={() => void savePackage()}>Download PNG + MP4 package</button></>
             : <button type="button" className="ghost" onClick={() => abort.current?.abort()}>Cancel export</button>}
-        </div>
-        {progress !== null && <div role="status" className="recap-progress">
+        </div>}
+        {wizardStep === 4 && progress !== null && <div role="status" className="recap-progress">
           <progress max={1} value={progress} /> {Math.round(progress * 100)}%
         </div>}
-        <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. PNG uses the current frame. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>
+        {wizardStep === 4 && <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. PNG uses the current frame. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>}
       </section>}
     </div>
   );
