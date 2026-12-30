@@ -104,7 +104,11 @@ export default function App() {
       <aside className="sidebar">
         <div>
           <div className="brand">
-            Fajar&apos;s <span>Running Lab</span>
+            <svg className="brand-mark" viewBox="0 0 64 48" aria-hidden="true">
+              <text x="1" y="37" className="brand-mark-letters">RL</text>
+              <path d="M45 42h8l5-5" className="brand-mark-accent" />
+            </svg>
+            <span className="brand-name">Fajar&apos;s <span>Running Lab</span></span>
           </div>
         </div>
         {nav.map((n) => (

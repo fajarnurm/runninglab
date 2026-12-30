@@ -88,8 +88,12 @@ pre {
   background: #0e1424;
   position: sticky; top: 0; height: 100vh;
 }
-.brand { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 4px; }
-.brand span { color: var(--accent); }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 4px; }
+.brand-mark { display: block; width: 36px; height: 30px; flex: 0 0 36px; overflow: visible; }
+.brand-mark-letters { fill: var(--accent); font-family: inherit; font-size: 37px; font-weight: 850; letter-spacing: -4px; }
+.brand-mark-accent { fill: none; stroke: var(--text); stroke-width: 4; stroke-linecap: square; stroke-linejoin: bevel; }
+.brand-name { color: var(--text) !important; white-space: nowrap; }
+.brand-name span { color: var(--accent); }
 .brand-sub { font-size: 11px; color: var(--muted); margin-bottom: 18px; }
 .nav-item {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px;
