@@ -9,14 +9,14 @@ export function downloadBlob(blob: Blob, name: string) {
 
 export function canvasPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob(
-    (blob) => blob ? resolve(blob) : reject(new Error("PNG tidak dapat dibuat.")), "image/png",
+    (blob) => blob ? resolve(blob) : reject(new Error("Could not create PNG.")), "image/png",
   ));
 }
 
 function mediaEvent(video: HTMLVideoElement, event: "loadeddata" | "seeked"): Promise<void> {
   return new Promise((resolve, reject) => {
     const done = () => { cleanup(); resolve(); };
-    const fail = () => { cleanup(); reject(new Error("Video latar tidak dapat dibaca.")); };
+    const fail = () => { cleanup(); reject(new Error("Could not read background video.")); };
     const timer = window.setTimeout(fail, 15000);
     const cleanup = () => {
       window.clearTimeout(timer);
@@ -34,7 +34,7 @@ async function copyVideo(source: HTMLVideoElement) {
   const ready = mediaEvent(video, "loadeddata");
   video.src = source.src;
   await ready;
-  if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Durasi video latar tidak tersedia.");
+  if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Background video duration is unavailable.");
   return video;
 }
 
@@ -50,7 +50,7 @@ export async function pulsePng(scene: RecapScene, design: RecapDesign): Promise<
   const canvas = document.createElement("canvas");
   canvas.width = 1080; canvas.height = 1920;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak tersedia.");
+  if (!ctx) throw new Error("Canvas is unavailable.");
   const background = design.background instanceof HTMLVideoElement ? await copyVideo(design.background) : design.background;
   try {
     const pulseTime = recapPulseTime(scene, design);
@@ -119,12 +119,12 @@ export async function exportRecapVideo(
   const videoConfig = await chooseAvcConfig();
   const audioQuality = new Quality({ bitrate: 192_000 });
   if (audio.enabled && !(await canEncodeAudio("aac", { numberOfChannels: 2, sampleRate: 48000, quality: audioQuality }))) {
-    throw new Error("Encoder AAC tidak tersedia di browser ini. Matikan suara atau gunakan browser lain.");
+    throw new Error("AAC audio encoding is unavailable in this browser. Turn off sound or use another browser.");
   }
   const canvas = document.createElement("canvas");
   canvas.width = 1080; canvas.height = 1920;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak tersedia.");
+  if (!ctx) throw new Error("Canvas is unavailable.");
   const background = design.background instanceof HTMLVideoElement ? await copyVideo(design.background) : design.background;
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   const video = new CanvasSource(canvas, videoConfig);

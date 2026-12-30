@@ -4,15 +4,15 @@ import type { Recommendation } from "../types";
 import { Badge, Card, Empty, ErrorBox, Loading, Stat } from "../components/ui";
 
 const GOALS = [
-  { id: "vo2max", title: "Naikkan VO2max", desc: "Interval 3-5 menit + threshold. Cocok untuk 5K-10K." },
-  { id: "trail", title: "Trail run / race prep", desc: "Hill repeats, long trail dengan elevasi, teknik turunan." },
-  { id: "threshold", title: "Ambang laktat", desc: "Tempo & interval 1 km untuk pace lebih tahan lama." },
-  { id: "aerobic", title: "Basis aerobik", desc: "Easy run + long run; fondasi semua jarak." },
+  { id: "vo2max", title: "Improve VO2 max", desc: "3–5 minute intervals plus threshold work. Suitable for 5K–10K." },
+  { id: "trail", title: "Trail run / race prep", desc: "Hill repeats, long elevated trail runs, and downhill technique." },
+  { id: "threshold", title: "Lactate threshold", desc: "Tempo and 1 km intervals to improve sustainable pace." },
+  { id: "aerobic", title: "Aerobic base", desc: "Easy runs and long runs; a foundation for every distance." },
 ];
 
-const DAY_IDX: Record<string, number> = { Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4, Jumat: 5, Sabtu: 6, Minggu: 0 };
+const DAY_IDX: Record<string, number> = { Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6, Sunday: 0 };
 
-/** Tanggal terdekat (hari ini atau setelahnya) untuk nama hari tertentu. */
+/** Tanggal terdekat (day ini atau setelahnya) untuk nama day tertentu. */
 function nextDateFor(dayName: string): string {
   const target = DAY_IDX[dayName] ?? 1;
   const d = new Date();
@@ -38,7 +38,7 @@ export default function Training() {
     setSending(i);
     try {
       await api.scheduleCreate(ymd, workout);
-      setSent((prev) => ({ ...prev, [i]: `✓ terkirim ke COROS (${ymd})` }));
+      setSent((prev) => ({ ...prev, [i]: `✓ sent to COROS (${ymd})` }));
     } catch (e) {
       setSent((prev) => ({ ...prev, [i]: `✗ ${(e as Error).message}` }));
     } finally {
@@ -52,7 +52,7 @@ export default function Training() {
       const r = await api.scheduleList();
       setSchedule(r.schedule);
     } catch (e) {
-      setSchedule(`Gagal: ${(e as Error).message}`);
+      setSchedule(`Error: ${(e as Error).message}`);
     } finally {
       setSchedBusy(false);
     }
@@ -80,19 +80,19 @@ export default function Training() {
       </div>
 
       {err && <ErrorBox msg={err} onRetry={load} />}
-      {!rec && !err && <Loading label="Menyusun rekomendasi dari data lari Anda…" />}
+      {!rec && !err && <Loading label="Building recommendations from your running data…" />}
 
       {rec && (
         <>
           <div className="grid grid-3">
-            <Stat label="Fokus program" value={rec.focus} hint={`goal: ${rec.goal}`} tone="good" />
-            <Stat label="VO2max" value={rec.metrics.vo2max?.toFixed(0) ?? "–"} unit="ml/kg/min" hint={`ambang ${fmtPace(rec.metrics.threshold_pace_sec)}/km`} />
-            <Stat label="Pace mudah (Z2)" value={fmtPace(rec.metrics.easy_pace_sec)} unit="/km" hint={`pace 5K ≈ ${fmtPace(rec.metrics.predicted_5k_pace_sec)}/km`} />
+            <Stat label="Program focus" value={rec.focus} hint={`Goal: ${rec.goal}`} tone="good" />
+            <Stat label="VO2max" value={rec.metrics.vo2max?.toFixed(0) ?? "–"} unit="ml/kg/min" hint={`threshold ${fmtPace(rec.metrics.threshold_pace_sec)}/km`} />
+            <Stat label="Easy pace (Z2)" value={fmtPace(rec.metrics.easy_pace_sec)} unit="/km" hint={`5K pace ≈ ${fmtPace(rec.metrics.predicted_5k_pace_sec)}/km`} />
             <Stat
-              label="Volume mingguan"
+              label="Weekly volume"
               value={rec.metrics.weekly_km_avg?.toFixed(1)}
               unit="km"
-              hint={`perubahan 7 hari: ${rec.metrics.ramp_pct > 0 ? "+" : ""}${rec.metrics.ramp_pct?.toFixed(0)}%`}
+              hint={`7-day change: ${rec.metrics.ramp_pct > 0 ? "+" : ""}${rec.metrics.ramp_pct?.toFixed(0)}%`}
               tone={rec.metrics.ramp_pct > 25 ? "bad" : rec.metrics.ramp_pct > 10 ? "warn" : "good"}
             />
             <Stat
@@ -100,11 +100,11 @@ export default function Training() {
               value={rec.metrics.recovery_pct?.toFixed(0)}
               unit="%"
               tone={rec.metrics.recovery_pct >= 80 ? "good" : rec.metrics.recovery_pct >= 50 ? "warn" : "bad"}
-              hint="dari COROS, saat ini"
+              hint="from COROS, current"
             />
           </div>
 
-          <Card title="Analisis data Anda">
+          <Card title="Your data analysis">
             <ul className="list">
               {rec.assessment.map((a, i) => (
                 <li key={i}>{a}</li>
@@ -112,9 +112,9 @@ export default function Training() {
             </ul>
           </Card>
 
-          <Card title={`Menu latihan mingguan: ${rec.focus}`} right={<Badge tone="ok">{rec.sessions.length} sesi</Badge>}>
+          <Card title={`Weekly training plan: ${rec.focus}`} right={<Badge tone="ok">{rec.sessions.length} sesi</Badge>}>
             {rec.sessions.length === 0 ? (
-              <Empty>Belum ada sesi.</Empty>
+              <Empty>No sessions yet.</Empty>
             ) : (
               rec.sessions.map((s, i) => (
                 <div className="session" key={i}>
@@ -136,7 +136,7 @@ export default function Training() {
                         onChange={(e) => setDates((prev) => ({ ...prev, [i]: e.target.value }))}
                       />
                       <button onClick={() => send(i, s.workout)} disabled={sending !== null}>
-                        {sending === i ? "Mengirim…" : "Kirim ke COROS"}
+                        {sending === i ? "Sending…" : "Send to COROS"}
                       </button>
                       {sent[i] && <span className="muted" style={{ fontSize: 12 }}>{sent[i]}</span>}
                     </div>
@@ -147,17 +147,17 @@ export default function Training() {
           </Card>
 
           <Card
-            title="Jadwal COROS 7 hari ke depan"
+            title="COROS schedule for the next 7 days"
             right={
               <button className="ghost" onClick={loadSchedule} disabled={schedBusy}>
-                {schedBusy ? "Memuat…" : "Muat jadwal"}
+                {schedBusy ? "Loading…" : "Load schedule"}
               </button>
             }
           >
-            {schedule ? <pre>{schedule}</pre> : <Empty>Klik “Muat jadwal” untuk membaca kalender COROS.</Empty>}
+            {schedule ? <pre>{schedule}</pre> : <Empty>Click “Load schedule” to read your COROS calendar.</Empty>}
           </Card>
 
-          <Card title="Aturan progresi">
+          <Card title="Progression rules">
             <ul className="list">
               {rec.rules.map((r, i) => (
                 <li key={i}>{r}</li>

@@ -14,9 +14,9 @@ function validSegments(activity: RecapActivity) {
 
 function waitForMap(map: MapLibreMap, event: "load" | "idle", signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(() => finish(new Error("OpenFreeMap terlalu lama memuat peta.")), 30_000);
+    const timer = window.setTimeout(() => finish(new Error("OpenFreeMap took too long to load the map.")), 30_000);
     const done = () => finish();
-    const aborted = () => finish(new Error("Pembuatan peta dibatalkan."));
+    const aborted = () => finish(new Error("Map creation was cancelled."));
     const finish = (error?: Error) => {
       window.clearTimeout(timer);
       map.off(event, done);
@@ -32,9 +32,9 @@ function waitForMap(map: MapLibreMap, event: "load" | "idle", signal?: AbortSign
 function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     try {
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Gambar OpenFreeMap tidak dapat diekspor.")), "image/png");
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not export the OpenFreeMap image.")), "image/png");
     } catch {
-      reject(new Error("Browser tidak mengizinkan ekspor gambar peta. Coba browser lain."));
+      reject(new Error("Your browser does not allow map image export. Try another browser."));
     }
   });
 }
@@ -43,14 +43,14 @@ function imageFromBlob(blob: Blob): Promise<{ image: HTMLImageElement; dispose: 
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(blob), image = new Image();
     image.onload = () => resolve({ image, dispose: () => URL.revokeObjectURL(url) });
-    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Gambar peta tidak dapat dibaca.")); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read map image.")); };
     image.src = url;
   });
 }
 
 export async function createOpenFreeMapRouteImage(activity: RecapActivity, mapStyle: RecapMapStyle, signal?: AbortSignal) {
   const segments = validSegments(activity);
-  if (!segments.length) throw new Error("Aktivitas ini tidak memiliki rute GPS untuk dipetakan.");
+  if (!segments.length) throw new Error("This activity has no GPS route to map.");
   const container = document.createElement("div");
   container.setAttribute("aria-hidden", "true");
   Object.assign(container.style, {
@@ -72,7 +72,7 @@ export async function createOpenFreeMapRouteImage(activity: RecapActivity, mapSt
       maxZoom: 22,
     });
     await waitForMap(map, "load", signal);
-    if (signal?.aborted) throw new Error("Pembuatan peta dibatalkan.");
+    if (signal?.aborted) throw new Error("Map creation was cancelled.");
     const coords = segments.flat().map(([lat, lon]) => [lon, lat] as [number, number]);
     const bounds = coords.reduce((value, point) => value.extend(point), new LngLatBounds(coords[0], coords[0]));
     map.resize();
@@ -82,7 +82,7 @@ export async function createOpenFreeMapRouteImage(activity: RecapActivity, mapSt
       maxZoom: 22,
     });
     await waitForMap(map, "idle", signal);
-    if (signal?.aborted) throw new Error("Pembuatan peta dibatalkan.");
+    if (signal?.aborted) throw new Error("Map creation was cancelled.");
     const geoCenter = bounds.getCenter();
     const projectedCenter = map.project(geoCenter);
     const radius = Math.max(...coords.map((coord) => {
@@ -96,7 +96,7 @@ export async function createOpenFreeMapRouteImage(activity: RecapActivity, mapSt
       map.setCenter(focusedCenter);
       await waitForMap(map, "idle", signal);
     }
-    if (signal?.aborted) throw new Error("Pembuatan peta dibatalkan.");
+    if (signal?.aborted) throw new Error("Map creation was cancelled.");
     const route: Point[][] = segments.map((segment) => segment.map(([lat, lon]) => {
       const point = map!.project([lon, lat]);
       return [point.x, point.y];

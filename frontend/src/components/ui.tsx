@@ -62,17 +62,17 @@ export function Segmented<T extends string>(props: {
   );
 }
 
-export function Loading({ label = "Memuat…" }: { label?: string }) {
+export function Loading({ label = "Loading…" }: { label?: string }) {
   return <div className="loading">{label}</div>;
 }
 
 export function ErrorBox({ msg, onRetry }: { msg: string; onRetry?: () => void }) {
   return (
     <div className="card errbox">
-      <div>Gagal: {msg}</div>
+      <div>Error: {msg}</div>
       {onRetry && (
         <button className="ghost" onClick={onRetry} style={{ marginTop: 10 }}>
-          Coba lagi
+          Try again
         </button>
       )}
     </div>

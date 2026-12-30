@@ -98,7 +98,7 @@ export async function readRecapFile(file: File): Promise<RecapActivity> {
   if (/\.fit$/i.test(file.name)) {
     const { default: FitParser } = await import("fit-file-parser");
     const fit = await new FitParser().parseAsync(await file.arrayBuffer());
-    if (!fit.sessions?.length) throw new Error("FIT tidak memiliki ringkasan sesi aktivitas.");
+    if (!fit.sessions?.length) throw new Error("FIT file does not contain an activity session summary.");
     const segments: Point[][] = [];
     let current: Point[] = [];
     let lastTime: Date | null = null;
@@ -133,9 +133,9 @@ export async function readRecapFile(file: File): Promise<RecapActivity> {
       indoor: typeof fit.sessions[0].sub_sport === "string" && /treadmill|indoor|lap_swimming|stationary/i.test(fit.sessions[0].sub_sport),
     };
   }
-  if (!/\.gpx$/i.test(file.name)) throw new Error("Pilih file FIT atau GPX.");
+  if (!/\.gpx$/i.test(file.name)) throw new Error("Choose a FIT or GPX file.");
   const doc = new DOMParser().parseFromString(await file.text(), "application/xml");
-  if (doc.getElementsByTagName("parsererror").length) throw new Error("XML GPX tidak dapat dibaca.");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("Could not read GPX XML.");
   const groups = Array.from(doc.getElementsByTagNameNS("*", "trkseg"));
   if (!groups.length) groups.push(...Array.from(doc.getElementsByTagNameNS("*", "rte")));
   let metres = 0, gain = 0, seconds = 0, elevationPairs = 0, timedGroups = 0;
@@ -188,7 +188,7 @@ export async function readRecapFile(file: File): Promise<RecapActivity> {
     }
     if (pts.length > 1) segments.push(pts);
   }
-  if (!segments.length) throw new Error("GPX tidak memiliki setidaknya dua titik GPS.");
+  if (!segments.length) throw new Error("GPX file must contain at least two GPS points.");
   return {
     file: file.name, date: firstDate, calendarDate: firstCalendarDate, gpxStartTime: firstRawTime, distanceM: metres,
     durationSec: timedGroups === groups.length ? seconds : null,

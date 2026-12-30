@@ -15,7 +15,7 @@ import { Badge, Card, Empty, ErrorBox, Loading, Stat } from "../components/ui";
 
 const MAX_POINTS = 15000;
 
-/** Baca titik GPS dari GPX di browser, lalu jarangkan agar payload tetap kecil. */
+/** Baca GPS points dari GPX di browser, lalu jarangkan agar payload tetap kecil. */
 function parseGpxPoints(xml: string): number[][] {
   const pts: number[][] = [];
   const block = /<trkpt([^>]*)>([\s\S]*?)<\/trkpt>/g;
@@ -86,7 +86,7 @@ export default function RoutePage() {
       const pts = parseGpxPoints(gpx);
       if (pts.length < 10) {
         throw new Error(
-          "Tidak ada titik GPS yang terbaca. Pastikan file .gpx berisi elemen <trkpt>.",
+          "No GPS points found. Make sure the .gpx file contains <trkpt> elements.",
         );
       }
       setPointCount(pts.length);
@@ -122,20 +122,20 @@ export default function RoutePage() {
       />
 
       {err && <ErrorBox msg={err} onRetry={analyse} />}
-      {busy && <Loading label="Menganalisis rute…" />}
+      {busy && <Loading label="Analyzing route…" />}
 
       {out && (
         <>
           <div className="grid grid-3">
-            <Stat label="Jarak" value={out.route.distance_km.toFixed(2)} unit="km" hint={`${out.route.points} titik GPS`} />
-            <Stat label="Elevasi naik" value={Math.round(out.route.gain_m)} unit="m" hint={`turun ${Math.round(out.route.loss_m)} m`} tone="warn" />
-            <Stat label="Elevasi" value={`${Math.round(out.route.min_ele)}–${Math.round(out.route.max_ele)}`} unit="m" hint="min–max" />
-            <Stat label="Durasi rekaman" value={fmtHours(out.route.duration_sec)} hint={`pace ${fmtPace(out.route.avg_pace_sec)}/km`} />
-            <Stat label="Target pace rata-rata" value={fmtPace(out.strategy.base_pace_sec)} unit="/km" hint="dasar strategi" />
-            <Stat label="Estimasi total" value={fmtDuration(out.strategy.estimated_total_sec)} hint="sesuai grade tiap km" tone="good" />
+            <Stat label="Distance" value={out.route.distance_km.toFixed(2)} unit="km" hint={`${out.route.points} GPS points`} />
+            <Stat label="Elevation gain" value={Math.round(out.route.gain_m)} unit="m" hint={`descent ${Math.round(out.route.loss_m)} m`} tone="warn" />
+            <Stat label="Elevation" value={`${Math.round(out.route.min_ele)}–${Math.round(out.route.max_ele)}`} unit="m" hint="min–max" />
+            <Stat label="Recorded duration" value={fmtHours(out.route.duration_sec)} hint={`pace ${fmtPace(out.route.avg_pace_sec)}/km`} />
+            <Stat label="Target average pace" value={fmtPace(out.strategy.base_pace_sec)} unit="/km" hint="strategy baseline" />
+            <Stat label="Estimated total" value={fmtDuration(out.strategy.estimated_total_sec)} hint="adjusted for each kilometer’s grade" tone="good" />
           </div>
 
-          <Card title="Profil elevasi">
+          <Card title="Elevation profile">
             <div style={{ height: 260 }}>
               <ResponsiveContainer>
                 <AreaChart data={out.route.profile.map(([km, ele]) => ({ km, ele }))}>
@@ -157,13 +157,13 @@ export default function RoutePage() {
           </Card>
 
           <div className="grid-2">
-            <Card title="Split per km">
+            <Card title="Splits per km">
               <table className="compact">
                 <thead>
                   <tr>
                     <th>Km</th>
-                    <th>Naik</th>
-                    <th>Turun</th>
+                    <th>Ascent</th>
+                    <th>Descent</th>
                     <th>Grade</th>
                   </tr>
                 </thead>
@@ -182,16 +182,16 @@ export default function RoutePage() {
               </table>
             </Card>
 
-            <Card title="Pendakian utama">
+            <Card title="Key climbs">
               {out.route.climbs.length === 0 ? (
-                <Empty>Tidak ada pendakian menerus ≥600 m.</Empty>
+                <Empty>No continuous climbs of 600 m or more.</Empty>
               ) : (
                 <table className="compact">
                   <thead>
                     <tr>
                       <th>Km</th>
-                      <th>Naik</th>
-                      <th>Grade rata-rata</th>
+                      <th>Ascent</th>
+                      <th>Average grade</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -220,8 +220,8 @@ export default function RoutePage() {
                   <th>Km</th>
                   <th>Grade</th>
                   <th>Pace</th>
-                  <th>Kumulatif</th>
-                  <th>Catatan</th>
+                  <th>Cumulative</th>
+                  <th>Notes</th>
                 </tr>
               </thead>
               <tbody>
@@ -243,13 +243,13 @@ export default function RoutePage() {
           <div className="grid-2">
             <Card title="Nutrisi & hidrasi">
               <div className="pill-row" style={{ marginBottom: 10 }}>
-                <Badge tone="ok">{out.strategy.nutrition.carbs_g_per_hour} g karbo/jam</Badge>
-                <Badge tone="ok">{out.strategy.nutrition.fluid_ml_per_hour} ml/jam</Badge>
-                <Badge tone="ok">{out.strategy.nutrition.sodium_mg_per_hour} mg natrium/jam</Badge>
+                <Badge tone="ok">{out.strategy.nutrition.carbs_g_per_hour} g carbs/hour</Badge>
+                <Badge tone="ok">{out.strategy.nutrition.fluid_ml_per_hour} ml/hour</Badge>
+                <Badge tone="ok">{out.strategy.nutrition.sodium_mg_per_hour} mg sodium/hour</Badge>
               </div>
               <p className="muted">{out.strategy.nutrition.note}</p>
             </Card>
-            <Card title="Aturan pacing race">
+            <Card title="Race pacing guidelines">
               <ul className="list">
                 {out.strategy.pacing_rules.map((r, i) => (
                   <li key={i}>{r}</li>
@@ -279,7 +279,7 @@ function Widget(p: {
   analyse: () => void;
 }) {
   return (
-    <Card title="Bedah rute GPX + strategi race">
+    <Card title="GPX route analysis and race strategy">
       <div
         className={`dropzone ${p.hot ? "hot" : ""}`}
         onClick={() => p.fileRef.current?.click()}
@@ -295,7 +295,7 @@ function Widget(p: {
           if (f) p.readFile(f);
         }}
       >
-        {p.name ? `${p.name} (${p.pointCount} titik)` : "Tarik file .gpx ke sini, atau klik untuk memilih file"}
+        {p.name ? `${p.name} (${p.pointCount} points)` : "Drop a .gpx file here, or click to choose a file"}
         <input
           ref={p.fileRef}
           type="file"
@@ -307,11 +307,11 @@ function Widget(p: {
 
       <div className="row" style={{ marginTop: 12 }}>
         <label className="muted" style={{ fontSize: 12 }}>
-          Target waktu (jam:menit)
+          Target time (hours:minutes)
         </label>
         <input value={p.target} onChange={(e) => p.setTarget(e.target.value)} placeholder="3:30" style={{ width: 90 }} />
         <label className="muted" style={{ fontSize: 12 }}>
-          atau target pace (menit:detik/km)
+          or target pace (minutes:seconds/km)
         </label>
         <input
           value={p.paceTarget}
@@ -320,7 +320,7 @@ function Widget(p: {
           style={{ width: 90 }}
         />
         <button onClick={p.analyse} disabled={!p.gpx || p.busy}>
-          {p.busy ? "Menganalisis…" : "Bedah rute"}
+          {p.busy ? "Analyzing…" : "Analyze route"}
         </button>
       </div>
       <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>

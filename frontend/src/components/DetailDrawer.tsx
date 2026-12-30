@@ -18,7 +18,7 @@ export default function DetailDrawer({ act, onClose }: { act: Activity; onClose:
 
   useEffect(() => {
     if (!act.label_id) {
-      setState({ loading: false, reason: "Aktivitas ini tidak punya id, jalur tidak bisa diambil." });
+      setState({ loading: false, reason: "This activity has no ID, so its track cannot be loaded." });
       return;
     }
     let alive = true;
@@ -30,7 +30,7 @@ export default function DetailDrawer({ act, onClose }: { act: Activity; onClose:
         if (r.available && r.points && r.points.length > 1) {
           setState({ loading: false, points: r.points as TrackPoint[], matchedFrom: r.matched_from });
         } else {
-          setState({ loading: false, reason: r.reason ?? "Jalur tidak tersedia untuk sesi ini." });
+          setState({ loading: false, reason: r.reason ?? "Track is unavailable for this activity." });
         }
       })
       .catch((e) => alive && setState({ loading: false, err: (e as Error).message }));
@@ -58,27 +58,27 @@ export default function DetailDrawer({ act, onClose }: { act: Activity; onClose:
           <table className="compact">
             <tbody>
               <tr>
-                <th>Jarak</th>
+                <th>Distance</th>
                 <td>{act.distance_km.toFixed(2)} km</td>
               </tr>
               <tr>
-                <th>Durasi</th>
+                <th>Duration</th>
                 <td>{fmtDuration(act.duration_sec)}</td>
               </tr>
               <tr>
-                <th>Pace rata-rata</th>
+                <th>Average pace</th>
                 <td>{fmtPace(act.pace_sec_per_km)}/km</td>
               </tr>
               <tr>
-                <th>HR rata-rata</th>
+                <th>Average HR</th>
                 <td>{act.avg_hr ?? "–"}</td>
               </tr>
               <tr>
-                <th>Elevasi naik</th>
+                <th>Elevation gain</th>
                 <td>{act.gain_m != null ? `${act.gain_m} m` : "–"}</td>
               </tr>
               <tr>
-                <th>Sumber</th>
+                <th>Source</th>
                 <td>{source === "strava" ? "Strava" : "COROS"}</td>
               </tr>
             </tbody>

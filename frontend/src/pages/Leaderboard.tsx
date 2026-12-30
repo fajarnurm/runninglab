@@ -6,11 +6,11 @@ import { Card, ErrorBox, Loading } from "../components/ui";
 type SortKey = "distance_km" | "runs" | "longest_km" | "avg_pace_sec" | "elev_gain_m";
 
 const PERIODS: { value: string; label: string }[] = [
-  { value: "0", label: "Minggu ini" },
-  { value: "-1", label: "1 minggu lalu" },
-  { value: "-2", label: "2 minggu lalu" },
-  { value: "-3", label: "3 minggu lalu" },
-  { value: "month", label: "Total 4 minggu" },
+  { value: "0", label: "This week" },
+  { value: "-1", label: "1 week ago" },
+  { value: "-2", label: "2 weeks ago" },
+  { value: "-3", label: "3 weeks ago" },
+  { value: "month", label: "4-week total" },
 ];
 
 export default function Leaderboard() {
@@ -108,14 +108,14 @@ export default function Leaderboard() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Nama tampilan di papan skor"
+              placeholder="Leaderboard display name"
               style={{ minWidth: 220 }}
             />
             <button className="primary" onClick={() => void join()} disabled={busy !== null || name.trim().length < 2}>
-              {busy === "join" ? "Menggabung…" : "Gabung club"}
+              {busy === "join" ? "Joining…" : "Join club"}
             </button>
             <span className="muted" style={{ fontSize: 12 }}>
-              Data diambil dari akun yang Anda hubungkan sendiri.
+              Data comes from the accounts you connect.
             </span>
           </div>
         )}
@@ -132,7 +132,7 @@ export default function Leaderboard() {
         )}
 
         {err && <ErrorBox msg={err} />}
-        {!data && !err && <Loading label="Menghitung papan skor…" />}
+        {!data && !err && <Loading label="Loading leaderboard…" />}
 
         {data && rows.length === 0 && (
           <p className="muted" style={{ marginBottom: 0 }}>

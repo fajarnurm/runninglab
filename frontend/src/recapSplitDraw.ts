@@ -41,7 +41,7 @@ export function drawShareDetails(ctx: CanvasRenderingContext2D, activity: RecapA
   label(ctx, "KM SPLITS", 64, 1542, 24, palette.run, 700);
   if (!splits.length) {
     const recordedMetres = Math.max(0, ...((activity.track ?? []).map(segment => segment.at(-1)?.m ?? 0)));
-    label(ctx, recordedMetres > 0 && recordedMetres < 100 ? "Split di bawah 0,1 km disembunyikan" : "Split belum tersedia karena data waktu atau jarak tidak tersedia", 64, 1590, 23, palette.other);
+    label(ctx, recordedMetres > 0 && recordedMetres < 100 ? "Splits under 0.1 km are hidden" : "Splits are unavailable because time or distance data is missing", 64, 1590, 23, palette.other);
   } else {
     const pageSize = 48;
     const pageCount = Math.ceil(splits.length / pageSize);

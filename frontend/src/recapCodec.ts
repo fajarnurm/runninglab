@@ -20,5 +20,5 @@ export async function chooseAvcConfig(probe: typeof canEncodeVideo = canEncodeVi
       // Some browsers reject a profile during capability probing.
     }
   }
-  throw new Error("Encoder H.264 1080 × 1920 tidak tersedia di browser ini. Coba Chrome atau Edge terbaru pada perangkat lain.");
+  throw new Error("The H.264 1080 × 1920 encoder is unavailable in this browser. Try the latest Chrome or Edge on another device.");
 }

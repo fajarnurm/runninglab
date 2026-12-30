@@ -13,7 +13,7 @@ import type {
 
 /**
  * Alamat backend. Urutan prioritas: override runtime (window), nilai build
- * (VITE_API_BASE), lalu pilihan tersimpan di menu Koneksi, lalu localhost.
+ * (VITE_API_BASE), then the saved selection in Connections, lalu localhost.
  */
 const BUILD_API_BASE = (
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ?? ""
@@ -94,7 +94,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     });
   } catch {
     throw new Error(
-      `Tidak bisa menghubungi ${apiBase() || location.origin}. Penyebab umum: (1) backend belum jalan, jalankan "bash scripts/run.sh"; (2) Chrome memblokir akses jaringan lokal dari halaman HTTPS, izinkan lewat ikon di address bar; (3) alamat backend salah, ubah di menu Koneksi.`,
+      `Could not reach ${apiBase() || location.origin}. Common causes: (1) the backend is not running; start it with "bash scripts/run.sh"; (2) Chrome is blocking local network access from this HTTPS page; allow it from the address bar; (3) the backend address is incorrect; update it in Connections.`,
     );
   }
   const body = await res.json().catch(() => ({}));
@@ -232,21 +232,21 @@ export const fmtHours = (sec: number) => {
   if (!sec || sec <= 0) return "–";
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec % 3600) / 60);
-  return h > 0 ? `${h}j ${m}m` : `${m}m`;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 
 export const SPORT_LABEL: Record<number, string> = {
-  100: "Lari",
+  100: "Run",
   101: "Treadmill",
   102: "Trail run",
   402: "Strength",
-  900: "Jalan kaki",
+  900: "Walking",
 };
 
 export const KIND_LABEL: Record<string, string> = {
-  run: "Semua lari",
-  road: "Lari",
+  run: "All runs",
+  road: "Run",
   trail: "Trail run",
   indoor: "Treadmill",
-  all: "Semua aktivitas",
+  all: "All activities",
 };

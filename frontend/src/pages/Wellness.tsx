@@ -32,7 +32,7 @@ export default function WellnessPage() {
   useEffect(load, []);
 
   if (err) return <ErrorBox msg={err} onRetry={load} />;
-  if (!w) return <Loading label="Mengambil data kesehatan dari COROS…" />;
+  if (!w) return <Loading label="Loading wellness data from COROS…" />;
 
   const short = (d: string) => d.slice(5);
   const sleep = w.sleep
@@ -67,15 +67,15 @@ export default function WellnessPage() {
     <div className="stack">
       <div className="grid grid-3">
         <Stat label="VO2max" value={f.vo2max?.toFixed(0) ?? "–"} unit="ml/kg/min" hint={`running level ${f.running_level?.toFixed(0) ?? "–"}`} tone={(f.vo2max ?? 0) >= 50 ? "good" : "neutral"} />
-        <Stat label="Threshold pace" value={fmtPace(f.threshold_pace_sec ?? 0)} unit="/km" hint="ambang laktat" />
+        <Stat label="Threshold pace" value={fmtPace(f.threshold_pace_sec ?? 0)} unit="/km" hint="lactate threshold" />
         <Stat label="Recovery" value={(w.recovery.recovery_pct ?? 0).toFixed(0)} unit="%" hint={`${w.recovery.level ?? "–"} · penuh ±${fmtHours(w.recovery.full_recovery_sec ?? 0)}`} tone={(w.recovery.recovery_pct ?? 0) >= 80 ? "good" : "warn"} />
-        <Stat label="Tidur rata-rata" value={avgSleep.toFixed(1)} unit="jam" hint={`skor tidur ${avgScore.toFixed(0)}`} tone={avgSleep >= 7 ? "good" : "warn"} />
+        <Stat label="Average sleep" value={avgSleep.toFixed(1)} unit="hours" hint={`sleep score ${avgScore.toFixed(0)}`} tone={avgSleep >= 7 ? "good" : "warn"} />
         <Stat label="HRV terakhir" value={lastHrv?.hrv?.toFixed(0) ?? "–"} unit="ms" hint={lastHrv ? `${lastHrv.assess ?? ""} · baseline ${lastHrv.baseline?.toFixed(0)}` : ""} />
         <Stat label="Load ratio" value={lastLoad?.ratio?.toFixed(2) ?? "–"} hint={lastLoad?.comment ?? ""} tone={(lastLoad?.ratio ?? 1) > 1.5 ? "bad" : (lastLoad?.ratio ?? 1) > 1.3 ? "warn" : "good"} />
       </div>
 
       {w.errors.length > 0 && (
-        <Card title="Sebagian data tidak tersedia">
+        <Card title="Some data is unavailable">
           <ul className="list">
             {w.errors.map((e, i) => (
               <li key={i}>{e}</li>
@@ -85,10 +85,10 @@ export default function WellnessPage() {
       )}
 
       <div className="grid-2">
-        <Card title="Kualitas tidur (jam per stadium)">
+        <Card title="Sleep quality (hours by stage)">
           <div style={{ height: 260 }}>
             {sleep.length === 0 ? (
-              <Empty>Tidak ada data tidur.</Empty>
+              <Empty>No sleep data.</Empty>
             ) : (
               <ResponsiveContainer>
                 <ComposedChart data={sleep}>
@@ -100,7 +100,7 @@ export default function WellnessPage() {
                   <Bar yAxisId="h" dataKey="deep" stackId="a" fill="#3b82f6" name="Deep" radius={[0, 0, 0, 0]} />
                   <Bar yAxisId="h" dataKey="light" stackId="a" fill="#6366f1" name="Light" />
                   <Bar yAxisId="h" dataKey="rem" stackId="a" fill="#22d3a7" name="REM" radius={[6, 6, 0, 0]} />
-                  <Line yAxisId="s" type="monotone" dataKey="score" stroke="#f5a524" strokeWidth={2} dot={false} name="Skor" />
+                  <Line yAxisId="s" type="monotone" dataKey="score" stroke="#f5a524" strokeWidth={2} dot={false} name="Score" />
                 </ComposedChart>
               </ResponsiveContainer>
             )}
@@ -110,7 +110,7 @@ export default function WellnessPage() {
         <Card title="HRV vs baseline">
           <div style={{ height: 260 }}>
             {hrv.length === 0 ? (
-              <Empty>Tidak ada data HRV.</Empty>
+              <Empty>No HRV data.</Empty>
             ) : (
               <ResponsiveContainer>
                 <ComposedChart data={hrv}>
@@ -130,7 +130,7 @@ export default function WellnessPage() {
         <Card title="Resting heart rate">
           <div style={{ height: 240 }}>
             {rhr.length === 0 ? (
-              <Empty>Tidak ada data RHR.</Empty>
+              <Empty>No RHR data.</Empty>
             ) : (
               <ResponsiveContainer>
                 <AreaChart data={rhr}>
@@ -148,7 +148,7 @@ export default function WellnessPage() {
         <Card title="Training load (short vs long term)">
           <div style={{ height: 240 }}>
             {load7.length === 0 ? (
-              <Empty>Tidak ada data load.</Empty>
+              <Empty>No training load data.</Empty>
             ) : (
               <ResponsiveContainer>
                 <ComposedChart data={load7}>
@@ -165,7 +165,7 @@ export default function WellnessPage() {
           </div>
         </Card>
 
-        <Card title="Prediksi waktu lomba (COROS)">
+        <Card title="Race time predictions (COROS)">
           <table className="compact">
             <tbody>
               <tr>
@@ -192,10 +192,10 @@ export default function WellnessPage() {
           </table>
         </Card>
 
-        <Card title="Stress harian">
+        <Card title="Stress dayan">
           <div style={{ height: 240 }}>
             {stress.length === 0 ? (
-              <Empty>Tidak ada data stress.</Empty>
+              <Empty>No stress data.</Empty>
             ) : (
               <ResponsiveContainer>
                 <BarChart data={stress}>

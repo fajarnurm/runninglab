@@ -17,9 +17,9 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
     setMsg(null);
     try {
       const r = await api.sync(Number(days));
-      setMsg(`Sync selesai: ${r.saved} dari ${r.rows_found} aktivitas tersimpan (${r.start} → ${r.end}).`);
+      setMsg(`Sync complete: ${r.saved} of ${r.rows_found} activities saved (${r.start} → ${r.end}).`);
     } catch (e) {
-      setMsg(`Gagal sync: ${(e as Error).message}`);
+      setMsg(`Sync failed: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -42,13 +42,13 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
             clearInterval(iv);
             setBusy(null);
             setLoginUrl(null);
-            setMsg("COROS terhubung.");
+            setMsg("COROS connected.");
             onAuthChange();
           }
         } catch (e) {
           clearInterval(iv);
           setBusy(null);
-          setMsg(`Login COROS gagal: ${(e as Error).message}`);
+          setMsg(`COROS sign-in failed: ${(e as Error).message}`);
         }
         if (tries > 100) {
           clearInterval(iv);
@@ -56,7 +56,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
         }
       }, Math.max(2, r.interval_seconds) * 1000);
     } catch (e) {
-      setMsg(`Gagal memulai login COROS: ${(e as Error).message}`);
+      setMsg(`Could not start COROS sign-in: ${(e as Error).message}`);
       setBusy(null);
     }
   };
@@ -70,7 +70,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
 
   const loginStrava = () => {
     if (stravaReady === false) {
-      setMsg("Strava belum diaktifkan di server. Pemilik aplikasi perlu memasang Client ID & Secret sekali saja.");
+      setMsg("Strava is not enabled on the server. The app owner needs to configure the Client ID and secret once.");
       return;
     }
     window.location.href = api.stravaLoginUrl();
@@ -83,22 +83,22 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
 
   return (
     <div className="stack">
-      <Card title="Masuk">
+      <Card title="Sign in">
         <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
           {stravaReady === false
-            ? "Situs publik ini tidak memakai kredensial Strava pemilik. Masuk memakai akun COROS masing-masing; password tidak pernah disimpan."
-            : "Masuk dengan akun COROS atau Strava masing-masing. Password tidak pernah disimpan."}
+            ? "This public site does not use the owner’s Strava credentials. Sign in with your own COROS account; your password is never stored."
+            : "Sign in with your own COROS or Strava account. Your password is never stored."}
         </p>
 
         <details style={{ marginBottom: 12 }}>
-          <summary style={{ cursor: "pointer", fontSize: 13 }}>Cara masuk (3 langkah)</summary>
+          <summary style={{ cursor: "pointer", fontSize: 13 }}>How to connect (3 steps)</summary>
           <ol className="muted" style={{ fontSize: 12, margin: "8px 0 0", paddingLeft: 18 }}>
             <li>
-              Klik <strong>{stravaReady === false ? "Masuk dengan COROS" : "Masuk dengan Strava"}</strong>, lalu
+              Klik <strong>{stravaReady === false ? "Sign in with COROS" : "Connect with Strava"}</strong>, lalu
               setujui izin baca aktivitas.
             </li>
-            <li>Kembali ke halaman ini, klik <strong>Sinkron</strong> untuk menarik data lari.</li>
-            <li>Isi nama tampilan, lalu gabung club dari menu Leaderboard.</li>
+            <li>Return here and click <strong>Sync</strong> to fetch your running data.</li>
+            <li>Set your display name, then join a club from the Leaderboard.</li>
           </ol>
         </details>
 
@@ -107,25 +107,25 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
             <div className="row" style={{ marginBottom: 6 }}>
               <strong style={{ fontSize: 13 }}>COROS</strong>
               {auth?.providers?.coros?.connected ? (
-                <Badge tone="ok">Terhubung</Badge>
+                <Badge tone="ok">Connected</Badge>
               ) : (
-                <Badge tone="off">Belum terhubung</Badge>
+                <Badge tone="off">Not connected</Badge>
               )}
             </div>
             <div className="row">
               {!auth?.providers?.coros?.connected && (
                 <button onClick={connect} disabled={busy === "login"}>
-                  {busy === "login" ? "Menunggu otorisasi…" : "Masuk dengan COROS"}
+                  {busy === "login" ? "Waiting for authorization…" : "Sign in with COROS"}
                 </button>
               )}
               {auth?.providers?.coros?.connected && (
                 <button className="ghost" onClick={() => void logout("coros")}>
-                  Putuskan COROS
+                  Disconnect COROS
                 </button>
               )}
               {loginUrl && (
                 <a href={loginUrl} target="_blank" rel="noreferrer" className="login-url">
-                  buka link login
+                  open sign-in link
                 </a>
               )}
             </div>
@@ -137,15 +137,15 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
                 <strong style={{ fontSize: 13 }}>Strava</strong>
                 {auth?.providers?.strava?.connected ? (
                   <Badge tone="ok">
-                    Terhubung{auth.providers.strava.athlete ? `: ${auth.providers.strava.athlete}` : ""}
+                    Connected{auth.providers.strava.athlete ? `: ${auth.providers.strava.athlete}` : ""}
                   </Badge>
                 ) : (
-                  <Badge tone="off">Belum terhubung</Badge>
+                  <Badge tone="off">Not connected</Badge>
                 )}
               </div>
               <div className="row">
                 {!auth?.providers?.strava?.connected && (
-                  <button onClick={loginStrava}>Masuk dengan Strava</button>
+                  <button onClick={loginStrava}>Connect with Strava</button>
                 )}
                 {auth?.providers?.strava?.connected && (
                   <>
@@ -156,10 +156,10 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
                         if (id) void navigator.clipboard.writeText(String(id));
                       }}
                     >
-                      Salin ID Strava
+                      Copy Strava ID
                     </button>
                     <button className="ghost" onClick={() => void logout("strava")}>
-                      Putuskan Strava
+                      Disconnect Strava
                     </button>
                   </>
                 )}
@@ -170,7 +170,7 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
       </Card>
 
       <details className="card" style={{ padding: 0 }}>
-        <summary style={{ padding: 14, cursor: "pointer", fontSize: 13 }}>Pengaturan lanjutan</summary>
+        <summary style={{ padding: 14, cursor: "pointer", fontSize: 13 }}>Advanced settings</summary>
         <div style={{ padding: "0 14px 14px" }}>
           <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
             Hanya perlu diubah kalau Anda memakai backend lain. Bawaannya sudah menunjuk ke
@@ -180,13 +180,13 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
             <input
               value={apiUrl}
               onChange={(e) => setApiUrl(e.target.value)}
-              placeholder="https://alamat-api-anda"
+              placeholder="https://your-api-address"
               style={{ minWidth: 260 }}
             />
             <input
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Token backend (opsional)"
+              placeholder="Backend token (optional)"
               type="password"
             />
             <button
@@ -196,22 +196,22 @@ export default function Settings({ auth, onAuthChange }: { auth: AuthStatus | nu
                 window.location.reload();
               }}
             >
-              Simpan dan muat ulang
+              Save and reload
             </button>
           </div>
         </div>
       </details>
 
-      <Card title="Sinkronisasi data">
+      <Card title="Data sync">
         <div className="row">
           <select value={days} onChange={(e) => setDays(e.target.value)}>
-            <option value="30">30 hari</option>
-            <option value="90">90 hari</option>
-            <option value="180">6 bulan</option>
-            <option value="365">1 tahun</option>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="180">6 months</option>
+            <option value="365">1 year</option>
           </select>
           <button onClick={sync} disabled={busy !== null}>
-            {busy === "sync" ? "Menyinkronkan…" : "Sync sekarang"}
+            {busy === "sync" ? "Syncing…" : "Sync now"}
           </button>
         </div>
         {msg && <p className="muted" style={{ marginBottom: 0 }}>{msg}</p>}

@@ -18,13 +18,13 @@ class RecapBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() {
     if (this.state.failed) return (
       <div className="card" role="alert">
-        <h3>Recap belum dapat dimuat</h3>
-        <p className="muted">Muat ulang halaman untuk mencoba versi terbaru.</p>
+        <h3>Could not load Year of Sport Recap</h3>
+        <p className="muted">Reload the page to try the latest version.</p>
         <button type="button" onClick={() => {
           const url = new URL("/recap", window.location.origin);
           url.searchParams.set("refresh", String(Date.now()));
           window.location.replace(url.href);
-        }}>Muat ulang Recap</button>
+        }}>Reload recap</button>
       </div>
     );
     return this.props.children;
@@ -48,15 +48,15 @@ type Page =
   | "settings";
 
 const NAV: { id: Page; label: string; sub: string; feature?: string }[] = [
-  { id: "overview", label: "Ringkasan", sub: "Kesiapan dan aktivitas terbaru" },
-  { id: "runs", label: "Data Lari", sub: "Filter lari, trail, treadmill", feature: "runs" },
-  { id: "trends", label: "Tren", sub: "Harian, mingguan, bulanan, tahunan", feature: "trends" },
-  { id: "wellness", label: "Kesehatan", sub: "Tidur, HRV, RHR, VO2max, beban latihan", feature: "wellness" },
-  { id: "training", label: "Menu Latihan", sub: "Rekomendasi program dari data Anda", feature: "recommendations" },
-  { id: "route", label: "Rute dan Race", sub: "Bedah GPX dan strategi trail race", feature: "route" },
-  { id: "leaderboard", label: "Leaderboard", sub: "Papan skor mingguan anggota club", feature: "club" },
-  { id: "recap", label: "Recap", sub: "Buat gambar dan video dari file FIT atau GPX" },
-  { id: "settings", label: "Koneksi", sub: "OAuth COROS, sync, tool MCP" },
+  { id: "overview", label: "Overview", sub: "Readiness and recent activity" },
+  { id: "runs", label: "Run data", sub: "Filter road, trail, and treadmill runs", feature: "runs" },
+  { id: "trends", label: "Trends", sub: "Daily, weekly, monthly, and yearly", feature: "trends" },
+  { id: "wellness", label: "Wellness", sub: "Sleep, HRV, RHR, VO2 max, and training load", feature: "wellness" },
+  { id: "training", label: "Training plan", sub: "Training recommendations based on your data", feature: "recommendations" },
+  { id: "route", label: "Routes and races", sub: "GPX analysis and trail race strategy", feature: "route" },
+  { id: "leaderboard", label: "Leaderboard", sub: "Weekly club leaderboard", feature: "club" },
+  { id: "recap", label: "Year of Sport Recap", sub: "Create images and videos from FIT or GPX files" },
+  { id: "settings", label: "Connections", sub: "COROS OAuth, sync, and MCP tools" },
 ];
 
 export default function App() {
@@ -95,7 +95,7 @@ export default function App() {
       .catch(() => setFeatures(null));
   }, []);
 
-  // Halaman yang belum didukung backend aktif disembunyikan.
+  // Pages not supported by the active backend are hidden.
   const nav = NAV.filter((n) => !n.feature || !features || features.includes(n.feature));
   const active = nav.find((n) => n.id === page) ?? nav[0];
 
@@ -113,7 +113,7 @@ export default function App() {
           </button>
         ))}
         <div className="sidebar-foot">
-          {auth?.connected ? auth.issuer ?? "COROS" : "belum terhubung"}
+          {auth?.connected ? auth.issuer ?? "COROS" : "Not connected"}
         </div>
       </aside>
 
@@ -124,7 +124,7 @@ export default function App() {
             <div className="sub">{active.sub}</div>
           </div>
           <div style={{ flex: 1 }} />
-          {auth?.connected ? <Badge tone="ok">Terhubung COROS</Badge> : <Badge tone="off">Belum terhubung</Badge>}
+          {auth?.connected ? <Badge tone="ok">COROS connected</Badge> : <Badge tone="off">Not connected</Badge>}
         </div>
 
         {err && page !== "recap" && (
@@ -134,18 +134,18 @@ export default function App() {
         )}
 
         {page === "recap" ? (
-          <Suspense fallback={<Loading label="Memuat Recap…" />}><RecapPage /></Suspense>
+          <Suspense fallback={<Loading label="Loading recap…" />}><RecapPage /></Suspense>
         ) : !auth && !err ? (
-          <Loading label="Menghubungi backend Fajar's Running Lab…" />
+          <Loading label="Connecting to Fajar's Running Lab backend…" />
         ) : err ? (
           <Settings auth={auth ?? { connected: false }} onAuthChange={refreshAuth} />
         ) : !auth?.connected && page !== "settings" ? (
           <div className="card">
-            <h3>Hubungkan COROS dulu</h3>
+            <h3>Connect COROS first</h3>
             <p className="muted">
-              Dashboard butuh token OAuth COROS. Buka menu <b>Koneksi</b> untuk login, lalu jalankan Sync.
+              The dashboard needs a COROS OAuth token. Open <b>Connections</b> to sign in, then sync your data.
             </p>
-            <button onClick={() => navigate("settings")}>Buka Koneksi</button>
+            <button onClick={() => navigate("settings")}>Open Connections</button>
           </div>
         ) : (
           <>

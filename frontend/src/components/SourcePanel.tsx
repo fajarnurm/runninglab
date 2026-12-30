@@ -3,9 +3,9 @@ import { api, type SourceId, type SourceInfo, type StravaStatus } from "../api";
 import { Badge, Card } from "./ui";
 
 const OPTIONS: { id: SourceId; label: string; note: string }[] = [
-  { id: "coros", label: "COROS", note: "Hanya aktivitas dari COROS" },
-  { id: "strava", label: "Strava", note: "Hanya aktivitas dari Strava" },
-  { id: "both", label: "Keduanya", note: "Gabung, sesi dobel dihitung sekali" },
+  { id: "coros", label: "COROS", note: "COROS activities only" },
+  { id: "strava", label: "Strava", note: "Strava activities only" },
+  { id: "both", label: "Both", note: "Combine sources; duplicate activities count once" },
 ];
 
 export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
@@ -23,7 +23,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
       setInfo(s);
       setStrava(sv);
     } catch (e) {
-      setMsg(`Gagal membaca sumber data: ${(e as Error).message}`);
+      setMsg(`Could not load data sources: ${(e as Error).message}`);
     }
   };
 
@@ -39,7 +39,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
       await load();
       onChanged?.();
     } catch (e) {
-      setMsg(`Gagal mengganti sumber: ${(e as Error).message}`);
+      setMsg(`Could not change data source: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -52,9 +52,9 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
       await api.stravaConfig(clientId, clientSecret);
       setClientSecret("");
       await load();
-      setMsg("Kredensial Strava tersimpan. Lanjut klik Hubungkan Strava.");
+      setMsg("Strava credentials saved. Click Connect with Strava next.");
     } catch (e) {
-      setMsg(`Gagal menyimpan kredensial: ${(e as Error).message}`);
+      setMsg(`Could not save credentials: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -66,7 +66,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
     try {
       window.location.href = api.stravaLoginUrl();
     } catch (e) {
-      setMsg(`Gagal memulai OAuth Strava: ${(e as Error).message}`);
+      setMsg(`Could not start Strava OAuth: ${(e as Error).message}`);
       setBusy(null);
     }
   };
@@ -78,9 +78,9 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
       const r = await api.stravaSync(Number(days));
       await load();
       onChanged?.();
-      setMsg(`${r.fetched} aktivitas dibaca dari Strava, ${r.saved} tersimpan.`);
+      setMsg(`${r.fetched} activities read from Strava, ${r.saved} saved.`);
     } catch (e) {
-      setMsg(`Gagal sinkron Strava: ${(e as Error).message}`);
+      setMsg(`Strava sync failed: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -92,9 +92,9 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
     try {
       await api.stravaLogout();
       await load();
-      setMsg("Koneksi Strava diputus. Data yang sudah tersimpan tetap ada.");
+      setMsg("Strava disconnected. Previously saved data is still available.");
     } catch (e) {
-      setMsg(`Gagal memutus Strava: ${(e as Error).message}`);
+      setMsg(`Could not disconnect Strava: ${(e as Error).message}`);
     } finally {
       setBusy(null);
     }
@@ -108,10 +108,10 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
 
   return (
     <>
-      <Card title="Sumber data">
+      <Card title="Data source">
         <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
-          Semua halaman memakai pilihan ini. Bila memilih Keduanya, sesi yang tercatat di COROS dan
-          Strava pada hari dan jarak yang sama hanya dihitung sekali.
+          Semua halaman memakai pilihan ini. Bila memilih Both, sesi yang tercatat di COROS dan
+          Strava pada day dan jarak yang sama hanya dihitung sekali.
         </p>
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
           {OPTIONS.map((o) => (
@@ -130,29 +130,29 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
           ))}
         </div>
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
-          Aktif: <strong>{OPTIONS.find((o) => o.id === info?.active)?.label ?? "–"}</strong>
+          Active: <strong>{OPTIONS.find((o) => o.id === info?.active)?.label ?? "–"}</strong>
           {info && ` · COROS ${count("coros")} · Strava ${count("strava")}`}
         </p>
       </Card>
 
       <Card title="Strava">
-        {!strava && <p className="muted">Membaca status Strava…</p>}
+        {!strava && <p className="muted">Loading Strava status…</p>}
         {strava && (
           <>
             <div className="row" style={{ marginBottom: 8 }}>
               {strava.connected ? (
-                <Badge tone="ok">Terhubung{strava.athlete ? `: ${strava.athlete}` : ""}</Badge>
+                <Badge tone="ok">Connected{strava.athlete ? `: ${strava.athlete}` : ""}</Badge>
               ) : (
-                <Badge tone="off">Belum terhubung</Badge>
+                <Badge tone="off">Not connected</Badge>
               )}
-              {strava.configured && <Badge tone="ok">Kredensial tersimpan</Badge>}
+              {strava.configured && <Badge tone="ok">Credentials saved</Badge>}
             </div>
 
             {!strava.configured && !serverManaged && (
               <>
                 <p className="muted" style={{ fontSize: 12, marginTop: 0 }}>
                   Buat aplikasi di strava.com/settings/api, lalu isi Authorization Callback Domain
-                  dengan <code>127.0.0.1</code>. Tempel Client ID dan Client Secret di bawah.
+                  dengan <code>127.0.0.1</code>. Enter your Client ID and Client Secret below.
                 </p>
                 <div className="row" style={{ flexWrap: "wrap" }}>
                   <input
@@ -168,7 +168,7 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
                     type="password"
                   />
                   <button onClick={() => void saveApp()} disabled={busy !== null || !clientId || !clientSecret}>
-                    Simpan kredensial
+                    Save credentials
                   </button>
                 </div>
               </>
@@ -178,11 +178,11 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
               <div className="row" style={{ flexWrap: "wrap", marginBottom: 8 }}>
                 {!strava.connected && (
                   <button className="primary" onClick={() => void connect()} disabled={busy !== null}>
-                    Hubungkan Strava
+                    Connect Strava
                   </button>
                 )}
                 <button onClick={() => void load()} disabled={busy !== null}>
-                  Muat ulang status
+                  Reload status
                 </button>
                 {strava.connected && (
                   <>
@@ -191,13 +191,13 @@ export default function SourcePanel({ onChanged }: { onChanged?: () => void }) {
                       onChange={(e) => setDays(e.target.value)}
                       inputMode="numeric"
                       style={{ width: 90 }}
-                      title="Berapa hari ke belakang"
+                      title="Days to look back"
                     />
                     <button className="primary" onClick={() => void syncStrava()} disabled={busy !== null}>
-                      Sinkron Strava
+                      Sync Strava
                     </button>
                     <button onClick={() => void disconnect()} disabled={busy !== null}>
-                      Putuskan
+                      Disconnect
                     </button>
                   </>
                 )}

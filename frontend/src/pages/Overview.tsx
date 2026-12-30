@@ -34,7 +34,7 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
   useEffect(load, []);
 
   if (err) return <ErrorBox msg={err} onRetry={load} />;
-  if (!runs || !well) return <Loading label="Mengambil data COROS…" />;
+  if (!runs || !well) return <Loading label="Loading COROS data…" />;
 
   const hrvSorted = [...well.hrv].sort((a, b) => a.date.localeCompare(b.date));
   const rhrSorted = [...well.rhr].sort((a, b) => a.date.localeCompare(b.date));
@@ -71,7 +71,7 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
           hint={
             lastHrv
               ? `${lastHrv.assessment ?? "–"} · baseline ${lastHrv.baseline?.toFixed(0) ?? "–"} ms`
-              : "belum ada data"
+              : "No data yet"
           }
           tone={(lastHrv?.hrv ?? 0) >= (lastHrv?.normal_low ?? 0) ? "good" : "warn"}
         />
@@ -82,23 +82,23 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
           hint="semakin rendah makin bugar"
         />
         <Stat
-          label="Volume 7 hari"
+          label="Volume 7 day"
           value={lastWeek.toFixed(1)}
           unit="km"
-          hint={`rata-rata 4 minggu ${avg28.toFixed(1)} km · ${runs.weekly.at(-1)?.runs ?? 0} sesi`}
+          hint={`rata-rata 4 week ${avg28.toFixed(1)} km · ${runs.weekly.at(-1)?.runs ?? 0} sesi`}
         />
         <Stat
           label="Perubahan volume"
           value={`${ramp > 0 ? "+" : ""}${ramp.toFixed(0)}%`}
-          hint="ideal < +10% per minggu"
+          hint="ideal < +10% per week"
           tone={ramp > 25 ? "bad" : ramp > 10 ? "warn" : "good"}
         />
       </div>
 
       <div className="grid-2">
         <Card
-          title="Volume lari mingguan"
-          right={<span className="muted" style={{ fontSize: 12 }}>klik batang untuk filter</span>}
+          title="Weekly running volume"
+          right={<span className="muted" style={{ fontSize: 12 }}>Click a bar to filter</span>}
         >
           <div style={{ height: 250 }}>
             <ResponsiveContainer>
@@ -108,7 +108,7 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
                 <YAxis stroke="#94a0bf" fontSize={11} unit=" km" />
                 <Tooltip
                   contentStyle={{ background: "#141a2e", border: "1px solid #26304a", borderRadius: 10 }}
-                  formatter={(v: number, _n, p: any) => [`${v} km · ${p.payload.runs} sesi`, "Jarak"]}
+                  formatter={(v: number, _n, p: any) => [`${v} km · ${p.payload.runs} sesi`, "Distance"]}
                 />
                 <Bar dataKey="km" radius={[6, 6, 0, 0]}>
                   {weekly.map((w) => (
@@ -121,7 +121,7 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
         </Card>
 
         <Card
-          title={weekPick ? `Sesi minggu ${weekPick}` : "Aktivitas terbaru"}
+          title={weekPick ? `Sesi week ${weekPick}` : "Recent activities"}
           right={
             weekPick ? (
               <button className="ghost" onClick={() => setWeekPick(null)}>
@@ -135,15 +135,15 @@ export default function Overview({ onGoto }: { onGoto: (page: string) => void })
           }
         >
           {shown.length === 0 ? (
-            <Empty>Belum ada aktivitas pada rentang ini.</Empty>
+            <Empty>No activities for this period yet.</Empty>
           ) : (
             <table className="compact">
               <thead>
                 <tr>
-                  <th>Tanggal</th>
-                  <th>Jenis</th>
-                  <th>Jarak</th>
-                  <th>Durasi</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Distance</th>
+                  <th>Duration</th>
                   <th>Pace</th>
                   <th>HR</th>
                 </tr>

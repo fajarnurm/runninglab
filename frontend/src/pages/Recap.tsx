@@ -21,7 +21,7 @@ function useLocalMedia(file: File | null) {
     const isVideo = file.type.startsWith("video/");
     const element = isVideo ? document.createElement("video") : new Image();
     const ready = () => setMedia(element);
-    const fail = () => setError("Media tidak dapat dibaca oleh browser ini.");
+    const fail = () => setError("This media cannot be read by this browser.");
     element.addEventListener(isVideo ? "loadeddata" : "load", ready);
     element.addEventListener("error", fail);
     if (element instanceof HTMLVideoElement) {
@@ -50,7 +50,7 @@ export default function RecapPage() {
   const [activities, setActivities] = useState<{ key: string; data: RecapActivity }[]>([]);
   const [name, setName] = useState("");
   const [label, setLabel] = useState("Running Journey");
-  const [shareTitle, setShareTitle] = useState("ACTIVITY SHARE");
+  const [shareTitle, setShareTitle] = useState("DAILY ACTIVITY");
   const [footer, setFooter] = useState("Every Activity Counts");
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [profileFile, setProfileFile] = useState<File | null>(null);
@@ -84,7 +84,7 @@ export default function RecapPage() {
   const [formVersion, setFormVersion] = useState(0);
   const [template, setTemplate] = useState<"circle" | "flight" | "routeflight">("circle");
   const [palette, setPalette] = useState<RecapPalette>({ ...DEFAULT_PALETTE });
-  const [preset, setPreset] = useState("Sport klasik");
+  const [preset, setPreset] = useState("Classic sport");
   const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -100,7 +100,7 @@ export default function RecapPage() {
   const scene = useMemo(() => prepareScene(selected), [selected]);
   const summary = useMemo(() => totals(scene.activities), [scene]);
   const design: RecapDesign = useMemo(() => ({
-    name, label, footer, year, template, palette, kind: mode ?? "recap", shareTitle: effectiveShareTitle.trim() || (shareRace ? "RACE" : "ACTIVITY SHARE"), durationSeconds: durationSeconds ?? undefined,
+    name, label, footer, year, template, palette, kind: mode ?? "recap", shareTitle: effectiveShareTitle.trim() || (shareRace ? "RACE" : "DAILY ACTIVITY"), durationSeconds: durationSeconds ?? undefined,
     profile: profile.media instanceof HTMLImageElement ? profile.media : null,
     background: backgroundMode === "media" ? background.media : backgroundMode === "map" && mapForKey === mapRequestKey ? mapImage : null, backgroundMode,
     mapRoute: backgroundMode === "map" && mapForKey === mapRequestKey ? mapRoute : null,
@@ -183,14 +183,14 @@ export default function RecapPage() {
     setError(""); setMessage(""); setCorosBusy(true);
     try {
       const status = await api.authStatus();
-      if (!status.providers?.coros?.connected) throw new Error("Hubungkan akun COROS dari menu Koneksi terlebih dulu.");
-      setMessage("Menyinkronkan aktivitas COROS…");
+      if (!status.providers?.coros?.connected) throw new Error("Connect your COROS account from Connections first.");
+      setMessage("Syncing COROS activities…");
       await api.sync(730);
       const result = await api.recapCorosActivities();
       setCorosRows(result.rows);
-      setMessage(result.rows.length ? result.rows.length + " aktivitas COROS siap dipilih." : "Belum ada aktivitas COROS. Jalankan sinkronisasi di menu Koneksi.");
+      setMessage(result.rows.length ? result.rows.length + " COROS activities ready to select." : "No COROS activities found. Sync from Connections first.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Aktivitas COROS gagal dimuat.");
+      setError(e instanceof Error ? e.message : "Could not load COROS activities.");
     } finally { setCorosBusy(false); }
   }
 
@@ -228,17 +228,17 @@ export default function RecapPage() {
         }))));
         data = { ...data, segments, track, distanceM: (response.distance_km ?? row.distance_km) * 1000,
           gainM: response.gain_m ?? row.gain_m ?? null };
-        if (response.matched_from) setCorosRouteNote("Rute diambil dari aktivitas Strava yang cocok dengan tanggal dan jarak COROS.");
+        if (response.matched_from) setCorosRouteNote("Route matched from a Strava activity with the same date and COROS distance.");
       } else {
-        setCorosRouteNote(response.reason ?? "Rute GPS tidak tersedia untuk aktivitas ini. Ringkasan tetap bisa dibagikan.");
+        setCorosRouteNote(response.reason ?? "GPS route is unavailable for this activity. You can still share its summary.");
       }
     } catch (e) {
-      setCorosRouteNote("Rute tidak berhasil dimuat. " + (e instanceof Error ? e.message : ""));
+      setCorosRouteNote("Could not load route. " + (e instanceof Error ? e.message : ""));
     }
     const key = "coros:" + labelId;
     currentKeys.current.clear(); currentKeys.current.add(key);
     setActivities([{ key, data }]); setTime(0); setPlaying(false);
-    setMessage("Aktivitas COROS dimuat ke editor Share.");
+    setMessage("COROS activity loaded into Daily Activity.");
     setImporting(false);
   }
   async function importFiles(files: FileList | null) {
@@ -253,11 +253,11 @@ export default function RecapPage() {
           ? await (await import("../recapZip")).readActivityArchive(source)
           : [source];
       } catch (e) {
-        issues.push(`${source.name}: ${e instanceof Error ? e.message : "ZIP tidak dapat dibaca"}`);
+        issues.push(`${source.name}: ${e instanceof Error ? e.message : "Could not read ZIP file"}`);
         continue;
       }
       if (mode === "share" && !acceptsShareImport(activities.length + added.length, contents.length)) {
-        issues.push("Share hanya menerima satu aktivitas. Hapus aktivitas sebelumnya atau pilih file berisi satu aktivitas.");
+        issues.push("Daily Activity accepts one activity. Remove the current activity or select a file containing only one activity.");
         continue;
       }
       for (const [index, file] of contents.entries()) {
@@ -268,7 +268,7 @@ export default function RecapPage() {
           currentKeys.current.add(key);
           added.push({ key, data });
         } catch (e) {
-          issues.push(`${file.name}: ${e instanceof Error ? e.message : "file tidak dapat dibaca"}`);
+          issues.push(`${file.name}: ${e instanceof Error ? e.message : "Could not read file"}`);
         }
       }
     }
@@ -313,7 +313,7 @@ export default function RecapPage() {
       mapDispose.current?.(); mapDispose.current = result.dispose;
       setMapImage(result.image); setMapRoute(result.route); setMapForKey(`${row.key}:${mapStyle}`);
     } catch (e) {
-      if (!controller.signal.aborted) setMapError(e instanceof Error ? e.message : "Peta rute gagal dibuat.");
+      if (!controller.signal.aborted) setMapError(e instanceof Error ? e.message : "Could not create route map.");
     } finally {
       if (mapAbort.current === controller) { mapAbort.current = null; setMapBusy(false); }
     }
@@ -364,10 +364,10 @@ export default function RecapPage() {
     setMapImage(null); setMapRoute(null); setMapForKey(""); setMapError(""); setMapBusy(false); setMapGradient(false); setMapStyle("light");
     currentKeys.current.clear();
     setActivities([]); setCorosRows([]); setCorosRouteNote(""); setGpxZone("WIB"); setProfileFile(null); setBackgroundFile(null); setBackgroundZoom(1); setBackgroundPan([0, 0]); setAudioFile(null);
-    setName(""); setLabel(mode === "share" ? "Activity Share" : "Running Journey");
-    setShareTitle("ACTIVITY SHARE"); setFooter("Every Activity Counts");
+    setName(""); setLabel(mode === "share" ? "Daily Activity" : "Running Journey");
+    setShareTitle("DAILY ACTIVITY"); setFooter("Every Activity Counts");
     setYear(String(new Date().getFullYear())); setSound(false); setTime(PULSE_TIME);
-    setTemplate("circle"); setPalette({ ...DEFAULT_PALETTE }); setPreset("Sport klasik");
+    setTemplate("circle"); setPalette({ ...DEFAULT_PALETTE }); setPreset("Classic sport");
     setBackgroundMode("light");
     lightColors.current = { paper: DEFAULT_PALETTE.paper, apricot: DEFAULT_PALETTE.apricot, other: DEFAULT_PALETTE.other };
     setDurationSeconds(null);
@@ -379,13 +379,13 @@ export default function RecapPage() {
     setPlaying(false); setError("");
     try {
       const ctx = canvas.current.getContext("2d");
-      if (!ctx) throw new Error("Canvas tidak tersedia.");
+      if (!ctx) throw new Error("Canvas is unavailable.");
       drawRecap(ctx, scene, design, time);
       const png = await canvasPng(canvas.current);
       drawRecap(ctx, scene, design, time);
       drawVideoCredit(ctx, scene, design);
       downloadBlob(png, `runninglab-${year}-${time.toFixed(2)}.png`);
-      clearSession(); setMessage("PNG dibuat. Data sesi sudah dibersihkan.");
+      clearSession(); setMessage("PNG created. Session data has been cleared.");
     }
     catch (e) { setError((e as Error).message); }
   }
@@ -397,9 +397,9 @@ export default function RecapPage() {
     try {
       const blob = await exportRecapVideo(scene, design, { enabled: sound, file: audioFile }, setProgress, controller.signal);
       downloadBlob(blob, `runninglab-${year}-${sound ? "sound" : "silent"}.mp4`);
-      setMessage("Video MP4 dibuat. Data sesi sudah dibersihkan.");
+      setMessage("MP4 video created. Session data has been cleared.");
     } catch (e) {
-      setError(controller.signal.aborted ? "Ekspor dibatalkan." : (e as Error).message);
+      setError(controller.signal.aborted ? "Export cancelled." : (e as Error).message);
     } finally {
       abort.current = null; setProgress(null); clearSession();
     }
@@ -423,38 +423,38 @@ export default function RecapPage() {
           (p) => setProgress(0.5 + p / 2), controller.signal);
         files[`runninglab-${year}-sound.mp4`] = new Uint8Array(await voiced.arrayBuffer());
       }
-      if (controller.signal.aborted) throw new Error("Ekspor dibatalkan.");
+      if (controller.signal.aborted) throw new Error("Export cancelled.");
       const zip = zipSync(files, { level: 0 });
       downloadBlob(new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }), `runninglab-${year}.zip`);
-      setMessage("Paket dibuat. Data sesi sudah dibersihkan.");
+      setMessage("Package created. Session data has been cleared.");
     } catch (e) {
-      setError(controller.signal.aborted ? "Ekspor dibatalkan. Data sesi dibersihkan." : (e as Error).message);
+      setError(controller.signal.aborted ? "Export cancelled. Session data has been cleared." : (e as Error).message);
     } finally {
       abort.current = null; setProgress(null); clearSession();
     }
   }
 
   function changeMode() {
-    if (activities.length && !window.confirm("Ganti mode akan menghapus data sesi ini. Lanjutkan?")) return;
+    if (activities.length && !window.confirm("Changing mode will clear this session data. Continue?")) return;
     clearSession(); setMode(null); setChoice("recap"); setError(""); setMessage(""); setPlaying(false);
   }
 
   const missing = [
-    ["jarak", scene.activities.filter((a) => a.distanceM === null).length],
-    ["durasi", scene.activities.filter((a) => a.durationSec === null).length],
-    ["elevasi", scene.activities.filter((a) => a.gainM === null).length],
+    ["distance", scene.activities.filter((a) => a.distanceM === null).length],
+    ["duration", scene.activities.filter((a) => a.durationSec === null).length],
+    ["elevation", scene.activities.filter((a) => a.gainM === null).length],
   ].filter(([, count]) => Number(count) > 0);
   const mediaReady = (!profileFile || !!profile.media) && (backgroundMode !== "media" || !!background.media) &&
     (backgroundMode !== "map" || (!!mapImage && mapForKey === mapRequestKey));
 
   if (!mode) return (
     <section className="card recap-mode-picker">
-      <h2>Pilih jenis hasil</h2>
-      <p className="muted">Pilih tujuan dulu untuk menentukan jumlah aktivitas yang perlu diunggah.</p>
-      <div className="recap-mode-options" role="radiogroup" aria-label="Jenis hasil">
+      <h2>Choose an output</h2>
+      <p className="muted">Choose what you want to create and how many activities to upload.</p>
+      <div className="recap-mode-options" role="radiogroup" aria-label="Output type">
         {([
-          ["recap", "Recap", "Gabungkan beberapa aktivitas menjadi satu rangkuman. Bisa juga mulai dari satu aktivitas."],
-          ["share", "Share satu aktivitas", "Buat gambar atau video untuk satu aktivitas, misalnya satu sesi lari atau bersepeda."],
+          ["recap", "Year of Sport Recap", "Combine multiple activities into one yearly recap. You can also start with a single activity."],
+          ["share", "Daily Activity", "Create an image or video for one activity, such as a run or ride."],
         ] as const).map(([value, title, description]) => (
           <label key={value} className={choice === value ? "recap-mode-selected" : ""}>
             <input type="radio" name="output-mode" value={value} checked={choice === value} onChange={() => setChoice(value)} />
@@ -462,8 +462,8 @@ export default function RecapPage() {
           </label>
         ))}
       </div>
-      <button type="button" onClick={() => { setMode(choice); setLabel(choice === "share" ? "Activity Share" : "Running Journey"); }}>
-        Lanjut ke unggah
+      <button type="button" onClick={() => { setMode(choice); setLabel(choice === "share" ? "Daily Activity" : "Running Journey"); }}>
+        Next
       </button>
     </section>
   );
@@ -472,86 +472,86 @@ export default function RecapPage() {
     <div className="recap-workspace">
       <div className="recap-settings">
         <div className="recap-mode-bar">
-          <strong>{mode === "share" ? "Share satu aktivitas" : "Recap aktivitas"}</strong>
-          <button type="button" className="ghost" disabled={progress !== null || importing} onClick={changeMode}>Ganti mode</button>
+          <strong>{mode === "share" ? "Daily Activity" : "Year of Sport Recap"}</strong>
+          <button type="button" className="ghost" disabled={progress !== null || importing} onClick={changeMode}>Change mode</button>
         </div>
         <section className="card">
-          <h3>File aktivitas</h3>
+          <h3>Activity files</h3>
           <p className="muted">{mode === "share"
-            ? "Unggah satu aktivitas FIT atau GPX, atau ZIP yang berisi satu aktivitas."
-            : "Unggah satu atau beberapa aktivitas FIT, GPX, atau ZIP untuk dirangkum."} File diproses di browser.</p>
+            ? "Upload one FIT or GPX activity, or a ZIP containing one activity."
+            : "Upload one or more FIT, GPX, or ZIP files to create a recap."} Files are processed in your browser.</p>
           <div className="recap-fields">
-            <label>Zona waktu GPX <select value={gpxZone} disabled={progress !== null}
+            <label>GPX time zone <select value={gpxZone} disabled={progress !== null}
               onChange={(e) => setGpxZone(e.target.value as GpxZone)}>
               <option value="WIB">WIB (UTC+7)</option><option value="WITA">WITA (UTC+8)</option><option value="WIT">WIT (UTC+9)</option>
             </select></label>
           </div>
-          <p className="muted">Timestamp GPX berzona UTC dikonversi ke zona ini. Waktu tanpa zona dianggap waktu lokal yang dipilih.</p>
+          <p className="muted">GPX timestamps in UTC are converted to this time zone. Timestamps without a zone use the selected local time.</p>
           {mode === "share" && corosConnected && <div className="recap-coros-picker">
             <button type="button" className="ghost" disabled={corosBusy || importing || activities.length > 0}
               onClick={() => void loadCorosActivities()}>
-              {corosBusy ? "Mengambil aktivitas COROS…" : "Pilih aktivitas dari COROS"}
+              {corosBusy ? "Loading COROS activities…" : "Choose an activity from COROS"}
             </button>
-            {corosRows.length > 0 && <label>Aktivitas COROS
+            {corosRows.length > 0 && <label>COROS activities
               <select value={activities[0]?.key.startsWith("coros:") ? activities[0].key.slice(6) : ""}
                 disabled={importing || activities.length > 0}
                 onChange={e => { if (e.target.value) void selectCorosActivity(e.target.value); }}>
-                <option value="">Pilih aktivitas</option>
+                <option value="">Choose an activity</option>
                 {corosRows.map(row => <option key={row.label_id} value={row.label_id ?? ""}>
-                  {row.date?.slice(0, 10)} · {row.sport} · {row.distance_km.toFixed(2)} km · {Math.round(row.duration_sec / 60)} mnt
+                  {row.date?.slice(0, 10)} · {row.sport} · {row.distance_km.toFixed(2)} km · {Math.round(row.duration_sec / 60)} min
                 </option>)}
               </select>
             </label>}
             {corosRouteNote && <small className="muted">{corosRouteNote}</small>}
-            <small className="muted">Mengambil aktivitas COROS 2 tahun terakhir. File lokal tetap bisa dipakai untuk aktivitas yang belum tersinkron.</small>
+            <small className="muted">Loads COROS activities from the last two years. Local files can still be used for activities that have not synced.</small>
           </div>}
           <label className="recap-file">
-            <span>Tambah file FIT / GPX / ZIP</span>
+            <span>Add FIT / GPX / ZIP files</span>
             <input type="file" accept=".fit,.gpx,.zip,application/gpx+xml,application/zip,application/octet-stream" multiple={mode === "recap"} disabled={importing || progress !== null || (mode === "share" && activities.length > 0)}
               onChange={(e) => { void importFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
           </label>
-          {importing && <p role="status">Membaca file…</p>}
+          {importing && <p role="status">Reading files…</p>}
           {activities.length > 0 && (
             <ul className="recap-files">
               {activities.map(({ key, data }) => (
                 <li key={key}>
                   <div className="recap-activity">
-                    <span>{data.file} <small>{data.segments.length ? "GPS" : "Tanpa GPS"}</small></span>
+                    <span>{data.file} <small>{data.segments.length ? "GPS" : "No GPS"}</small></span>
                     {(template !== "circle" || mode === "share") && <div className="recap-activity-options">
-                      <label>Olahraga <select disabled={progress !== null} value={data.sport ?? "other"}
+                      <label>Sport <select disabled={progress !== null} value={data.sport ?? "other"}
                         onChange={(e) => updateActivity(key, { sport: e.target.value as Sport })}>
-                        <option value="run">Run</option><option value="bike">Bike</option><option value="swim">Swim</option><option value="other">Lainnya</option>
+                        <option value="run">Run</option><option value="bike">Bike</option><option value="swim">Swim</option><option value="other">Other</option>
                       </select></label>
                       {!data.segments.length && data.sport && data.sport !== "other" && <label>
                         <input type="checkbox" disabled={progress !== null} checked={!!data.indoor}
-                          onChange={(e) => updateActivity(key, { indoor: e.target.checked })} /> Ilustrasi indoor
+                          onChange={(e) => updateActivity(key, { indoor: e.target.checked })} /> Indoor illustration
                       </label>}
                       <label><input type="checkbox" disabled={progress !== null} checked={!!data.race}
                         onChange={(e) => updateActivity(key, { race: e.target.checked ? { name: "", priority: false } : undefined })} /> Race</label>
-                      {data.race && <><label>Nama race <input disabled={progress !== null} value={data.race.name} placeholder="Nama lomba"
+                      {data.race && <><label>Race name <input disabled={progress !== null} value={data.race.name} placeholder="Race name"
                         onChange={(e) => updateActivity(key, { race: { ...data.race!, name: e.target.value } })} /></label>
                         <label><input type="checkbox" disabled={progress !== null} checked={data.race.priority}
-                          onChange={(e) => updateActivity(key, { race: { ...data.race!, priority: e.target.checked } })} /> Race utama</label>
-                        <small>{activityCalendarDate(withGpxZone(data, gpxZone)) ?? "Tanggal N/A"} · {data.distanceM === null ? "Jarak N/A" : `${(data.distanceM / 1000).toFixed(2)} km`} · {data.durationSec === null ? "Waktu N/A" : `${Math.round(data.durationSec)} dtk`}</small></>}
+                          onChange={(e) => updateActivity(key, { race: { ...data.race!, priority: e.target.checked } })} /> Main race</label>
+                        <small>{activityCalendarDate(withGpxZone(data, gpxZone)) ?? "Date N/A"} · {data.distanceM === null ? "Distance N/A" : `${(data.distanceM / 1000).toFixed(2)} km`} · {data.durationSec === null ? "Time N/A" : `${Math.round(data.durationSec)} sec`}</small></>}
                     </div>}
                   </div>
                   <button className="ghost" type="button" disabled={progress !== null} onClick={() => remove(key)}
-                    aria-label={`Hapus ${data.file}`}>Hapus</button>
+                    aria-label={`Remove ${data.file}`}>Remove</button>
                 </li>
               ))}
             </ul>
           )}
           {summary.count > 0 && (
-            <p className="muted">{summary.count} aktivitas, {scene.routeIndices.length} rute GPS.
-              {activities.length > selected.length && ` ${activities.length - selected.length} file di luar tahun dipilih.`}
-              {selected.some((a) => !a.date) && ` ${selected.filter((a) => !a.date).length} file tanpa tanggal tetap dihitung.`}
-              {missing.length > 0 && ` Total hanya mencakup nilai tercatat. Data kosong: ${missing.map(([k, n]) => `${k} (${n})`).join(", ")}.`}
+            <p className="muted">{summary.count} activities, {scene.routeIndices.length} GPS routes.
+              {activities.length > selected.length && ` ${activities.length - selected.length} files outside the selected year.`}
+              {selected.some((a) => !a.date) && ` ${selected.filter((a) => !a.date).length} files without a date are still included.`}
+              {missing.length > 0 && ` Totals include recorded values only. Missing data: ${missing.map(([k, n]) => `${k} (${n})`).join(", ")}.`}
             </p>
           )}
         </section>
         <fieldset key={formVersion} disabled={progress !== null} className="recap-fieldset">
           <section className="card">
-            <h3>{mode === "share" ? "Tampilan share" : "Tampilan recap"}</h3>
+            <h3>{mode === "share" ? "Daily Activity settings" : "Year of Sport Recap settings"}</h3>
             <div className="recap-fields">
               <label>Template <select value={template} onChange={(e) => {
                 const next = e.target.value as "circle" | "flight" | "routeflight";
@@ -559,27 +559,27 @@ export default function RecapPage() {
                 if (next !== "circle" && backgroundMode === "map") setBackgroundMode("light");
                 setTime(recapPulseTime(scene, { ...design, template: next, durationSeconds: undefined }));
               }}><option value="circle">Circle</option><option value="flight">Flight &amp; Globe</option><option value="routeflight">Route Flight</option></select></label>
-              {template === "routeflight" && <small className="muted">Kamera melewati rute 3D, menyorot hingga empat aktivitas, lalu mengumpulkan rute menjadi bola.</small>}
-              <label>Durasi animasi <select value={durationSeconds === null ? "auto" : "custom"} onChange={(e) => {
+              {template === "routeflight" && <small className="muted">The camera flies through the 3D routes, highlights up to four activities, then gathers the routes into a globe.</small>}
+              <label>Animation duration <select value={durationSeconds === null ? "auto" : "custom"} onChange={(e) => {
                 setPlaying(false); setDurationSeconds(e.target.value === "auto" ? null : duration);
-              }}><option value="auto">Otomatis</option><option value="custom">Atur sendiri</option></select></label>
-              {durationSeconds !== null && <label className="recap-duration">{duration} detik
+              }}><option value="auto">Automatic</option><option value="custom">Custom</option></select></label>
+              {durationSeconds !== null && <label className="recap-duration">{duration} sec
                 <input type="range" min={durationRange.min} max={durationRange.max} step="1" value={duration}
                   onChange={(e) => { setPlaying(false); setDurationSeconds(Number(e.target.value)); }} />
               </label>}
-              <label>Nama <input value={name} maxLength={40} placeholder="Nama atlet" onChange={(e) => setName(e.target.value)} /></label>
-              {mode === "share" && <label>Judul Aktivitas
+              <label>Name <input value={name} maxLength={40} placeholder="Athlete name" onChange={(e) => setName(e.target.value)} /></label>
+              {mode === "share" && <label>Activity title
                 <input value={effectiveShareTitle} maxLength={55} readOnly={!!shareRace}
-                  placeholder={shareRace ? "Isi Nama race di atas" : "Contoh: Long Run Minggu Pagi"}
+                  placeholder={shareRace ? "Enter the race name above" : "Example: Sunday Long Run"}
                   onChange={(e) => setShareTitle(e.target.value)} />
-                {shareRace && <small className="muted">Mengikuti Nama race.</small>}
+                {shareRace && <small className="muted">Uses the race name above.</small>}
               </label>}
-              {mode === "recap" && <label>Label kanan atas <input value={label} maxLength={30} onChange={(e) => setLabel(e.target.value)} /></label>}
-              {mode === "recap" && <label>Tahun recap <input value={year} maxLength={4} inputMode="numeric"
+              {mode === "recap" && <label>Top-right label <input value={label} maxLength={30} onChange={(e) => setLabel(e.target.value)} /></label>}
+              {mode === "recap" && <label>Recap year <input value={year} maxLength={4} inputMode="numeric"
                 onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} /></label>}
-              <label>Teks bawah <input value={footer} maxLength={70} onChange={(e) => setFooter(e.target.value)} /></label>
-              <label>Foto profil <input type="file" accept="image/*" onChange={(e) => setProfileFile(e.target.files?.[0] ?? null)} /></label>
-              {profileFile && <button type="button" className="ghost" onClick={() => setProfileFile(null)}>Hapus foto profil</button>}
+              <label>Bottom text <input value={footer} maxLength={70} onChange={(e) => setFooter(e.target.value)} /></label>
+              <label>Profile photo <input type="file" accept="image/*" onChange={(e) => setProfileFile(e.target.files?.[0] ?? null)} /></label>
+              {profileFile && <button type="button" className="ghost" onClick={() => setProfileFile(null)}>Remove profile photo</button>}
 
             </div>
             {(profile.error || background.error) && <p className="err" role="alert">{profile.error || background.error}</p>}
@@ -587,98 +587,98 @@ export default function RecapPage() {
           <section className="card">
             <h3>Background &amp; Colors</h3>
             <div className="recap-fields">
-              <label>Mode latar <select value={backgroundMode} onChange={(e) => changeBackgroundMode(e.target.value as RecapBackgroundMode)}>
-                <option value="light">Terang</option><option value="dark">Dark</option>
-                <option value="transparent">Transparan</option><option value="media">Foto atau video</option>
-                {mode === "share" && template === "circle" && <option value="map" disabled={!activities[0]?.data.segments.length}>Peta rute</option>}
+              <label>Background mode <select value={backgroundMode} onChange={(e) => changeBackgroundMode(e.target.value as RecapBackgroundMode)}>
+                <option value="light">Light</option><option value="dark">Dark</option>
+                <option value="transparent">Transparent</option><option value="media">Photo or video</option>
+                {mode === "share" && template === "circle" && <option value="map" disabled={!activities[0]?.data.segments.length}>Route map</option>}
               </select></label>
               {backgroundMode === "media" && <>
-                <label>Latar foto atau video <input type="file" accept="image/*,video/*"
+                <label>Photo or video background <input type="file" accept="image/*,video/*"
                   onChange={(e) => { setBackgroundFile(e.target.files?.[0] ?? null); setBackgroundZoom(1); setBackgroundPan([0, 0]); }} /></label>
                 {backgroundFile && <div className="recap-media-position">
                   <label htmlFor="recap-background-zoom"><span>Zoom</span><strong>{Math.round(backgroundZoom * 100)}%</strong></label>
                   <input id="recap-background-zoom" type="range" min="0.5" max="3" step="0.05" value={backgroundZoom}
                     onChange={(e) => setBackgroundZoom(Number(e.target.value))} />
-                  <small className="muted">Geser foto atau video langsung pada pratinjau untuk mengatur posisinya.</small>
-                  <button type="button" className="ghost" onClick={() => { setBackgroundZoom(1); setBackgroundPan([0, 0]); }}>Atur ulang posisi</button>
+                  <small className="muted">Drag the photo or video on the preview to adjust its position.</small>
+                  <button type="button" className="ghost" onClick={() => { setBackgroundZoom(1); setBackgroundPan([0, 0]); }}>Reset position</button>
                 </div>}
               </>}
               {backgroundMode === "map" && <div className="recap-map-options">
                 <div className="recap-map-style-row">
-                  <div className="recap-map-copy"><strong>Gaya peta</strong><small>Pilih tampilan yang cocok dengan rutenya.</small></div>
-                  <div className="recap-map-style" role="group" aria-label="Gaya peta">
-                    <button type="button" aria-pressed={mapStyle === "light"} onClick={() => setMapStyle("light")}>Terang · Liberty</button>
-                    <button type="button" aria-pressed={mapStyle === "dark"} onClick={() => { setMapStyle("dark"); setMapGradient(false); }}>Malam · Fiord</button>
+                  <div className="recap-map-copy"><strong>Map style</strong><small>Choose a map style for your route.</small></div>
+                  <div className="recap-map-style" role="group" aria-label="Map style">
+                    <button type="button" aria-pressed={mapStyle === "light"} onClick={() => setMapStyle("light")}>Light · Liberty</button>
+                    <button type="button" aria-pressed={mapStyle === "dark"} onClick={() => { setMapStyle("dark"); setMapGradient(false); }}>Night · Fiord</button>
                   </div>
                 </div>
                 {mapStyle === "light" && <label className="recap-map-gradient-toggle">
                   <input type="checkbox" checked={mapGradient} onChange={(e) => setMapGradient(e.target.checked)} />
-                  <span className="recap-map-copy"><strong>Gradasi warna</strong><small>Pakai warna latar awal dan gradasi tipis di atas peta.</small></span>
+                  <span className="recap-map-copy"><strong>Color gradient</strong><small>Use the background colors with a subtle gradient over the map.</small></span>
                 </label>}
                 {mapStyle === "light" && mapGradient && <div className="recap-map-colors">
-                  {([ ["paper", "Latar awal"], ["apricot", "Latar gradasi"] ] as const).map(([key, title]) =>
+                  {([ ["paper", "Base background"], ["apricot", "Gradient background"] ] as const).map(([key, title]) =>
                     <label key={key}>{title}<span className="recap-color"><input type="color" value={palette[key]}
                       onChange={(e) => { setPalette((p) => ({ ...p, [key]: e.target.value })); setPreset("custom"); }} />{palette[key].toUpperCase()}</span></label>)}
                 </div>}
                 <div className="recap-map-status" role="status">
                   <span className={`recap-map-status-dot${mapBusy ? " is-loading" : mapError ? " has-error" : mapImage && mapForKey === mapRequestKey ? " is-ready" : ""}`} />
-                  <span>{mapBusy ? "Mengambil peta rute…" : mapError ? "Peta belum berhasil dimuat." : mapImage && mapForKey === mapRequestKey ? "Peta rute siap." : "Peta akan dimuat otomatis."}</span>
-                  {mapError && <button type="button" className="ghost" disabled={mapBusy} onClick={() => void generateRouteMap()}>Coba lagi</button>}
+                  <span>{mapBusy ? "Loading route map…" : mapError ? "Could not load route map." : mapImage && mapForKey === mapRequestKey ? "Route map ready." : "Map will load automatically."}</span>
+                  {mapError && <button type="button" className="ghost" disabled={mapBusy} onClick={() => void generateRouteMap()}>Try again</button>}
                 </div>
-                <small className="muted">Peta dimuat dari OpenFreeMap. File rute tetap di browser.</small>
+                <small className="muted">Map tiles are provided by OpenFreeMap. Route files stay in your browser.</small>
                 {mapError && <p className="err" role="alert">{mapError}</p>}
               </div>}
-              {backgroundFile && <button type="button" className="ghost" onClick={() => { setBackgroundFile(null); setBackgroundZoom(1); setBackgroundPan([0, 0]); }}>Hapus latar</button>}
-              {backgroundMode === "transparent" && <p className="muted">PNG menyimpan transparansi. MP4 memakai latar gelap karena format H.264 tidak mendukung alpha.</p>}
+              {backgroundFile && <button type="button" className="ghost" onClick={() => { setBackgroundFile(null); setBackgroundZoom(1); setBackgroundPan([0, 0]); }}>Remove background</button>}
+              {backgroundMode === "transparent" && <p className="muted">PNG preserves transparency. MP4 uses a dark background because H.264 does not support alpha.</p>}
               <label>Preset <select value={preset} onChange={(e) => {
                 applyPreset(e.target.value);
-              }}><option value="custom">Kustom</option>{Object.keys(PALETTE_PRESETS).map((p) => <option key={p}>{p}</option>)}</select></label>
-              {([ ["run", "Run dan aksen"], ["bike", "Bike"], ["swim", "Swim"], ["other", "Garis lain dan teks"],
-                ["paper", "Latar awal"], ["apricot", "Latar gradasi"] ] as const).map(([key, title]) =>
+              }}><option value="custom">Custom</option>{Object.keys(PALETTE_PRESETS).map((p) => <option key={p}>{p}</option>)}</select></label>
+              {([ ["run", "Run and accents"], ["bike", "Bike"], ["swim", "Swim"], ["other", "Other routes and text"],
+                ["paper", "Base background"], ["apricot", "Gradient background"] ] as const).map(([key, title]) =>
                 (backgroundMode !== "map" || (key !== "paper" && key !== "apricot")) && <label key={key}>{title} <span className="recap-color"><input type="color" value={palette[key]}
                   onChange={(e) => { setPalette((p) => ({ ...p, [key]: e.target.value })); setPreset("custom"); }} />{palette[key].toUpperCase()}</span></label>)}
             </div>
           </section>
           <section className="card">
-            <h3>Suara video</h3>
-            <label className="recap-check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Sertakan suara</label>
-            {sound && <label className="recap-fields">File audio opsional
+            <h3>Video sound</h3>
+            <label className="recap-check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Include sound</label>
+            {sound && <label className="recap-fields">Optional audio file
               <input type="file" accept="audio/*" onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)} />
-              <small className="muted">Puncak bass menjelang akhir audio disejajarkan ke pulse. Tanpa file, hanya bunyi pulse yang dibuat. Audio latar video tidak disertakan.</small>
+              <small className="muted">The bass peak near the end of the audio is aligned with the pulse. Without an audio file, only the pulse sound is generated. Background audio from the video is not included.</small>
             </label>}
           </section>
         </fieldset>
         {(error || message) && <p className={error ? "err" : "muted"} role="status">{error || message}</p>}
       </div>
       <section className="card recap-preview">
-        <h3>Pratinjau 9:16</h3>
+        <h3>9:16 preview</h3>
         <canvas className={`${backgroundMode === "transparent" ? "recap-checkerboard " : ""}${backgroundMode === "media" && background.media ? "recap-draggable" : ""}`}
-          ref={canvas} width={1080} height={1920} aria-label="Pratinjau recap vertikal"
+          ref={canvas} width={1080} height={1920} aria-label="Vertical recap preview"
           onPointerDown={beginBackgroundDrag} onPointerMove={moveBackgroundDrag}
           onPointerUp={endBackgroundDrag} onPointerCancel={endBackgroundDrag} />
         <div className="recap-controls">
           <button type="button" className="ghost" disabled={progress !== null || !scene.activities.length}
             onClick={() => { if (!playing && time >= duration) setTime(0); setPlaying(!playing); }}>
-            {playing ? "Jeda" : "Putar"}
+            {playing ? "Pause" : "Play"}
           </button>
-          <label className="recap-scrub">Waktu pratinjau {time.toFixed(1)} dtk
+          <label className="recap-scrub">Preview time {time.toFixed(1)} sec
             <input type="range" min="0" max={duration} step="0.1" value={time} disabled={progress !== null}
               onChange={(e) => { setPlaying(false); setTime(Number(e.target.value)); }} />
           </label>
           <button type="button" className="ghost" disabled={progress !== null}
-            onClick={() => { setPlaying(false); setTime(pulseTime); }}>Ke pulse</button>
+            onClick={() => { setPlaying(false); setTime(pulseTime); }}>Go to pulse</button>
         </div>
         <div className="recap-export">
-          <button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady || progress !== null} onClick={() => void savePng()}>Unduh PNG</button>
+          <button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady || progress !== null} onClick={() => void savePng()}>Download PNG</button>
           {progress === null
-            ? <><button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady} onClick={() => void saveVideo()}>Unduh MP4 {duration} dtk</button>
-              <button type="button" disabled={!scene.activities.length || !mediaReady} onClick={() => void savePackage()}>Unduh paket PNG + MP4</button></>
-            : <button type="button" className="ghost" onClick={() => abort.current?.abort()}>Batalkan ekspor</button>}
+            ? <><button type="button" className="ghost" disabled={!scene.activities.length || !mediaReady} onClick={() => void saveVideo()}>Download MP4 ({duration} sec)</button>
+              <button type="button" disabled={!scene.activities.length || !mediaReady} onClick={() => void savePackage()}>Download PNG + MP4 package</button></>
+            : <button type="button" className="ghost" onClick={() => abort.current?.abort()}>Cancel export</button>}
         </div>
         {progress !== null && <div role="status" className="recap-progress">
           <progress max={1} value={progress} /> {Math.round(progress * 100)}%
         </div>}
-        <p className="muted recap-help">Durasi otomatis menyesuaikan jumlah aktivitas dan race, dengan batas 25 sampai 60 detik. Pilih Atur sendiri untuk rentang {durationRange.min}–{durationRange.max} detik. Pace dihitung dari durasi dan jarak yang tercatat. Tanda * berarti ada aktivitas tanpa data lengkap. PNG memakai frame saat ini. Paket berisi cover pulse dan MP4 senyap, serta MP4 bersuara jika dipilih. Data sesi dibersihkan setelah ekspor.</p>
+        <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. PNG uses the current frame. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>
       </section>
     </div>
   );

@@ -10,9 +10,9 @@ export const DEFAULT_PALETTE: RecapPalette = {
   paper: "#fffaf1", apricot: "#ffcf9e",
 };
 export const PALETTE_PRESETS: Record<string, RecapPalette> = {
-  "Sport klasik": DEFAULT_PALETTE,
-  "Senja": { run: "#df482f", bike: "#95702f", swim: "#585fbb", other: "#312126", paper: "#fff5e8", apricot: "#f6b69a" },
-  "Pesisir": { run: "#e45b34", bike: "#008c78", swim: "#246bc8", other: "#182b36", paper: "#f4fbf7", apricot: "#bce5df" },
+  "Classic sport": DEFAULT_PALETTE,
+  "Sunset": { run: "#df482f", bike: "#95702f", swim: "#585fbb", other: "#312126", paper: "#fff5e8", apricot: "#f6b69a" },
+  "Coast": { run: "#e45b34", bike: "#008c78", swim: "#246bc8", other: "#182b36", paper: "#f4fbf7", apricot: "#bce5df" },
   "Lavender": { run: "#d64b76", bike: "#49846d", swim: "#6558cb", other: "#292039", paper: "#fbf7ff", apricot: "#ddd0f5" },
 };
 export function rgba(hex: string, alpha: number) {
@@ -295,10 +295,10 @@ function journey(ctx: CanvasRenderingContext2D, scene: RecapScene, palette: Reca
 function dateLabel(activity: RecapActivity) {
   const day = activityCalendarDate(activity);
   const date = day ? new Date(day + "T00:00:00Z") : null;
-  return date ? date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "Tanggal tidak tersedia";
+  return date ? date.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "Date unavailable";
 }
 function timeLabel(seconds: number | null) {
-  if (seconds === null) return "Waktu N/A";
+  if (seconds === null) return "Time N/A";
   const n = Math.round(seconds);
   return `${Math.floor(n / 3600)}h ${Math.floor(n / 60) % 60}m ${n % 60}s`;
 }
@@ -338,7 +338,7 @@ export function drawFlight(ctx: CanvasRenderingContext2D, scene: RecapScene, des
   if (state.race !== null) {
     const a = scene.activities[state.race];
     text(ctx, a.race?.name || a.file, 64, 1128, 42, palette.other, 800, 940);
-    text(ctx, `${dateLabel(a)}  ·  ${a.distanceM === null ? "Jarak N/A" : (a.distanceM / 1000).toFixed(2) + " km"}  ·  ${timeLabel(a.durationSec)}`,
+    text(ctx, `${dateLabel(a)}  ·  ${a.distanceM === null ? "Distance N/A" : (a.distanceM / 1000).toFixed(2) + " km"}  ·  ${timeLabel(a.durationSec)}`,
       64, 1172, 25, palette.other, 600, 950);
   }
   const reset = 1 - smooth(loop);
@@ -353,17 +353,17 @@ export function drawFlight(ctx: CanvasRenderingContext2D, scene: RecapScene, des
   });
   text(ctx, "TOTAL DISTANCE", 64, 1280, 25, palette.other);
   const known = scene.activities.some((a) => a.distanceM !== null);
-  text(ctx, known ? `${(distance / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} km` : "N/A",
+  text(ctx, known ? `${(distance / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} km` : "N/A",
     60, 1405, 100, palette.other, 800, 950);
-  const durationText = scene.activities.some((a) => a.durationSec !== null) ? timeLabel(seconds) : "Waktu N/A";
-  const gainText = scene.activities.some((a) => a.gainM !== null) ? `${Math.round(gain)} m` : "Elevasi N/A";
+  const durationText = scene.activities.some((a) => a.durationSec !== null) ? timeLabel(seconds) : "Time N/A";
+  const gainText = scene.activities.some((a) => a.gainM !== null) ? `${Math.round(gain)} m` : "Elevation N/A";
   if (design.kind !== "share") {
     (["run", "bike", "swim"] as const).forEach((sport, i) => {
       const x = 64 + i * 340;
       ctx.fillStyle = palette[sport]; ctx.fillRect(x, 1460, 260, 7);
       text(ctx, sport.toUpperCase(), x, 1505, 24, palette.other);
       const exists = scene.activities.some((a) => a.sport === sport && a.distanceM !== null);
-      text(ctx, exists ? `${(sports[sport] / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} km` : "N/A", x, 1550, 30, palette.other, 700, 300);
+      text(ctx, exists ? `${(sports[sport] / 1000).toLocaleString("en-US", { maximumFractionDigits: 2 })} km` : "N/A", x, 1550, 30, palette.other, 700, 300);
     });
     text(ctx, `${durationText}  ·  ${gainText}  ·  ${Math.floor(count + .00001)} activities`,
       64, 1620, 26, palette.other, 600, 920);

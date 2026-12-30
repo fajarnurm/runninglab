@@ -28,6 +28,6 @@ export async function readActivityArchive(archive: File): Promise<File[]> {
   } finally {
     reader.releaseLock();
   }
-  if (!entries.length) throw new Error("ZIP tidak berisi file FIT atau GPX.");
+  if (!entries.length) throw new Error("ZIP does not contain any FIT or GPX files.");
   return entries;
 }

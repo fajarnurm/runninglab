@@ -45,8 +45,8 @@ export default function Runs() {
           value={kind}
           onChange={setKind}
           options={[
-            { value: "run", label: "Semua lari" },
-            { value: "road", label: "Lari" },
+            { value: "run", label: "All runs" },
+            { value: "road", label: "Run" },
             { value: "trail", label: "Trail" },
             { value: "indoor", label: "Treadmill" },
             { value: "all", label: "Semua" },
@@ -56,10 +56,10 @@ export default function Runs() {
           value={days}
           onChange={setDays}
           options={[
-            { value: "30", label: "30 hari" },
-            { value: "90", label: "90 hari" },
-            { value: "180", label: "6 bulan" },
-            { value: "365", label: "1 tahun" },
+            { value: "30", label: "30 days" },
+            { value: "90", label: "90 days" },
+            { value: "180", label: "6 months" },
+            { value: "365", label: "1 year" },
           ]}
         />
       </div>
@@ -70,22 +70,22 @@ export default function Runs() {
       {s && (
         <>
           <div className="grid grid-3">
-            <Stat label="Sesi" value={s.runs} unit="aktivitas" hint={`${KIND_LABEL[kind]} · ${days} hari`} />
-            <Stat label="Total jarak" value={s.km.toFixed(1)} unit="km" hint={`terjauh ${s.longest_km.toFixed(1)} km`} />
-            <Stat label="Total durasi" value={fmtHours(s.total_seconds)} hint="akumulasi waktu" />
-            <Stat label="Pace rata-rata" value={fmtPace(s.avg_pace_sec)} unit="/km" hint="dari sesi yang punya pace" />
-            <Stat label="HR rata-rata" value={s.avg_hr ? s.avg_hr.toFixed(0) : "–"} unit="bpm" />
-            <Stat label="Rata-rata per sesi" value={s.runs ? (s.km / s.runs).toFixed(1) : "–"} unit="km" />
+            <Stat label="Sessions" value={s.runs} unit="activities" hint={`${KIND_LABEL[kind]} · ${days} day`} />
+            <Stat label="Total distance" value={s.km.toFixed(1)} unit="km" hint={`longest ${s.longest_km.toFixed(1)} km`} />
+            <Stat label="Total duration" value={fmtHours(s.total_seconds)} hint="cumulative time" />
+            <Stat label="Average pace" value={fmtPace(s.avg_pace_sec)} unit="/km" hint="from sessions with pace data" />
+            <Stat label="Average HR" value={s.avg_hr ? s.avg_hr.toFixed(0) : "–"} unit="bpm" />
+            <Stat label="Average per activity" value={s.runs ? (s.km / s.runs).toFixed(1) : "–"} unit="km" />
             <Stat
-              label="Total elevasi"
+              label="Total elevation"
               value={s.sessions_with_elevation ? Math.round(s.total_gain_m) : "–"}
               unit="m"
-              hint={s.sessions_with_elevation ? `dari ${s.sessions_with_elevation} sesi` : "lengkapi di menu Koneksi"}
+              hint={s.sessions_with_elevation ? `from ${s.sessions_with_elevation} sessions` : "complete this in Connections"}
               tone="warn"
             />
           </div>
 
-          <Card title="Volume mingguan">
+          <Card title="Weekly volume">
             <div style={{ height: 200 }}>
               <ResponsiveContainer>
                 <BarChart data={data!.weekly.map((w) => ({ ...w, km: +w.km.toFixed(1) }))}>
@@ -100,10 +100,10 @@ export default function Runs() {
           </Card>
 
           <Card
-            title={`Daftar aktivitas (${rows.length})`}
+            title={`Activities (${rows.length})`}
             right={
               <input
-                placeholder="cari jenis / tanggal…"
+                placeholder="Search type or date…"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 style={{ width: 190 }}
@@ -111,7 +111,7 @@ export default function Runs() {
             }
           >
             {rows.length === 0 ? (
-              <Empty>Tidak ada data. Jalankan Sync di halaman Koneksi.</Empty>
+              <Empty>No data yet. Run a sync from Connections.</Empty>
             ) : (
               <table className="compact">
                 <thead>
@@ -119,12 +119,12 @@ export default function Runs() {
                     <th onClick={() => setSort({ key: "date", dir: sort.key === "date" && sort.dir === -1 ? 1 : -1 })} style={{ cursor: "pointer" }}>
                       Tanggal {sort.key === "date" ? (sort.dir === -1 ? "↓" : "↑") : ""}
                     </th>
-                    <th>Jenis</th>
+                    <th>Type</th>
                     <th onClick={() => setSort({ key: "distance_km", dir: sort.key === "distance_km" && sort.dir === -1 ? 1 : -1 })} style={{ cursor: "pointer" }}>
-                      Jarak {sort.key === "distance_km" ? (sort.dir === -1 ? "↓" : "↑") : ""}
+                      Distance {sort.key === "distance_km" ? (sort.dir === -1 ? "↓" : "↑") : ""}
                     </th>
                     <th onClick={() => setSort({ key: "duration_sec", dir: sort.key === "duration_sec" && sort.dir === -1 ? 1 : -1 })} style={{ cursor: "pointer" }}>
-                      Durasi {sort.key === "duration_sec" ? (sort.dir === -1 ? "↓" : "↑") : ""}
+                      Duration {sort.key === "duration_sec" ? (sort.dir === -1 ? "↓" : "↑") : ""}
                     </th>
                     <th onClick={() => setSort({ key: "pace_sec_per_km", dir: sort.key === "pace_sec_per_km" && sort.dir === -1 ? 1 : -1 })} style={{ cursor: "pointer" }}>
                       Pace {sort.key === "pace_sec_per_km" ? (sort.dir === -1 ? "↓" : "↑") : ""}
@@ -132,7 +132,7 @@ export default function Runs() {
                     <th onClick={() => setSort({ key: "avg_hr", dir: sort.key === "avg_hr" && sort.dir === -1 ? 1 : -1 })} style={{ cursor: "pointer" }}>
                       HR {sort.key === "avg_hr" ? (sort.dir === -1 ? "↓" : "↑") : ""}
                     </th>
-                    <th>Elevasi</th>
+                    <th>Elevation</th>
                   </tr>
                 </thead>
                 <tbody>

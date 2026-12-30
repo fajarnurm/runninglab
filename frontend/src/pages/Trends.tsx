@@ -19,12 +19,12 @@ import { Card, Delta, Empty, ErrorBox, Loading, Segmented, Stat } from "../compo
 type Metric = "km" | "seconds" | "avg_pace_sec" | "avg_hr" | "runs" | "gain_m";
 
 const METRICS: { value: Metric; label: string }[] = [
-  { value: "km", label: "Jarak" },
-  { value: "seconds", label: "Durasi" },
+  { value: "km", label: "Distance" },
+  { value: "seconds", label: "Duration" },
   { value: "avg_pace_sec", label: "Pace" },
   { value: "avg_hr", label: "HR" },
   { value: "runs", label: "Sesi" },
-  { value: "gain_m", label: "Elevasi" },
+  { value: "gain_m", label: "Elevation" },
 ];
 
 export default function Trends() {
@@ -75,7 +75,7 @@ export default function Trends() {
     metric === "km"
       ? " km"
       : metric === "seconds"
-        ? " jam"
+        ? " hours"
         : metric === "avg_pace_sec"
           ? " s/km"
           : metric === "avg_hr"
@@ -91,18 +91,18 @@ export default function Trends() {
           value={gran}
           onChange={setGran}
           options={[
-            { value: "day", label: "Harian" },
-            { value: "week", label: "Mingguan" },
-            { value: "month", label: "Bulanan" },
-            { value: "year", label: "Tahunan" },
+            { value: "day", label: "Daily" },
+            { value: "week", label: "Weekly" },
+            { value: "month", label: "Monthly" },
+            { value: "year", label: "Yearly" },
           ]}
         />
         <Segmented
           value={kind}
           onChange={setKind}
           options={[
-            { value: "run", label: "Semua lari" },
-            { value: "road", label: "Lari" },
+            { value: "run", label: "All runs" },
+            { value: "road", label: "Run" },
             { value: "trail", label: "Trail" },
             { value: "all", label: "Semua" },
           ]}
@@ -116,21 +116,21 @@ export default function Trends() {
         <>
           <div className="grid grid-3">
             <Stat
-              label={`Jarak ${gran === "day" ? "hari" : gran === "week" ? "minggu" : gran === "month" ? "bulan" : "tahun"} ini`}
+              label={`Distance ${gran === "day" ? "day" : gran === "week" ? "week" : gran === "month" ? "month" : "year"} ini`}
               value={last.km.toFixed(1)}
               unit="km"
               hint={<Delta value={delta("km")} />}
             />
-            <Stat label="Sesi" value={last.runs} unit="aktivitas" hint={<Delta value={delta("runs")} />} />
-            <Stat label="Durasi" value={fmtHours(last.seconds)} hint={<Delta value={delta("seconds")} />} />
+            <Stat label="Sessions" value={last.runs} unit="activities" hint={<Delta value={delta("runs")} />} />
+            <Stat label="Duration" value={fmtHours(last.seconds)} hint={<Delta value={delta("seconds")} />} />
             <Stat
-              label="Pace rata-rata"
+              label="Average pace"
               value={fmtPace(last.avg_pace_sec)}
               unit="/km"
               hint={<Delta value={delta("avg_pace_sec")} invert />}
             />
-            <Stat label="HR rata-rata" value={last.avg_hr ? last.avg_hr.toFixed(0) : "–"} unit="bpm" />
-            <Stat label="Total periode" value={buckets.length} unit="bucket" hint="riwayat tersedia" />
+            <Stat label="Average HR" value={last.avg_hr ? last.avg_hr.toFixed(0) : "–"} unit="bpm" />
+            <Stat label="Total periods" value={buckets.length} unit="bucket" hint="periods available" />
           </div>
 
           <div className="row" style={{ justifyContent: "space-between" }}>
@@ -176,14 +176,14 @@ export default function Trends() {
             </div>
           </Card>
 
-          <Card title="Tabel per periode">
+          <Card title="Period table">
             <table className="compact">
               <thead>
                 <tr>
-                  <th>{gran === "day" ? "Tanggal" : gran === "week" ? "Minggu" : gran === "month" ? "Bulan" : "Tahun"}</th>
-                  <th>Sesi</th>
-                  <th>Jarak</th>
-                  <th>Durasi</th>
+                  <th>{gran === "day" ? "Date" : gran === "week" ? "Week" : gran === "month" ? "Month" : "Year"}</th>
+                  <th>Sessions</th>
+                  <th>Distance</th>
+                  <th>Duration</th>
                   <th>Pace</th>
                   <th>HR</th>
                 </tr>
@@ -201,7 +201,7 @@ export default function Trends() {
                 ))}
               </tbody>
             </table>
-            {buckets.length === 0 && <Empty>Belum ada data pada rentang ini.</Empty>}
+            {buckets.length === 0 && <Empty>No data for this period yet.</Empty>}
           </Card>
         </>
       )}
