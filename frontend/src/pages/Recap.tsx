@@ -458,24 +458,26 @@ export default function RecapPage() {
     (backgroundMode !== "map" || (!!mapImage && mapForKey === mapRequestKey));
 
   if (!mode) return (
-    <section className="card recap-mode-picker">
-      <h2>Choose an output</h2>
-      <p className="muted">Choose what you want to create and how many activities to upload.</p>
-      <div className="recap-mode-options" role="radiogroup" aria-label="Output type">
-        {([
-          ["recap", "Year of Sport Recap", "Combine multiple activities into one yearly recap. You can also start with a single activity."],
-          ["share", "Daily Activity", "Create an image or video for one activity, such as a run or ride."],
-        ] as const).map(([value, title, description]) => (
-          <label key={value} className={choice === value ? "recap-mode-selected" : ""}>
-            <input type="radio" name="output-mode" value={value} checked={choice === value} onChange={() => setChoice(value)} />
-            <span><strong>{title}</strong><small>{description}</small></span>
-          </label>
-        ))}
-      </div>
-      <button type="button" onClick={() => { setMode(choice); setWizardStep(0); setLabel(choice === "share" ? "Daily Activity" : "Running Journey"); }}>
-        Next
-      </button>
-    </section>
+    <div className="recap-mode-selection">
+      <section className="card recap-mode-picker">
+        <h2>Choose an output</h2>
+        <p className="muted">Choose what you want to create and how many activities to upload.</p>
+        <div className="recap-mode-options" role="radiogroup" aria-label="Output type">
+          {([
+            ["recap", "Year of Sport Recap", "Combine multiple activities into one yearly recap. You can also start with a single activity."],
+            ["share", "Daily Activity", "Create an image or video for one activity, such as a run or ride."],
+          ] as const).map(([value, title, description]) => (
+            <label key={value} className={choice === value ? "recap-mode-selected" : ""}>
+              <input type="radio" name="output-mode" value={value} checked={choice === value} onChange={() => setChoice(value)} />
+              <span><strong>{title}</strong><small>{description}</small></span>
+            </label>
+          ))}
+        </div>
+        <button type="button" onClick={() => { setMode(choice); setWizardStep(0); setLabel(choice === "share" ? "Daily Activity" : "Running Journey"); }}>
+          Next
+        </button>
+      </section>
+    </div>
   );
 
   return (

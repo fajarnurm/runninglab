@@ -114,7 +114,8 @@
   background-size: 20px 20px;
 }
 
-.recap-mode-picker { display: grid; gap: 14px; max-width: 680px; }
+.recap-mode-selection { display: grid; place-items: center; min-height: calc(100svh - 190px); }
+.recap-mode-picker { display: grid; gap: 14px; width: min(100%, 760px); }
 .recap-mode-picker h2, .recap-mode-picker p { margin: 0; }
 .recap-mode-picker > button { justify-self: start; }
 .recap-mode-options { display: grid; gap: 10px; }
