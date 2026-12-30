@@ -150,26 +150,26 @@ export function recommend(
 
   const notes: string[] = [];
   notes.push(
-    `7 hari terakhir: ${s.runs_7d} sesi / ${s.km_7d.toFixed(1)} km. 28 hari: ${s.runs_28d} sesi / ${s.km_28d.toFixed(1)} km (rata-rata ${weeklyAvg.toFixed(1)} km/minggu).`,
+    `Last 7 days: ${s.runs_7d} sessions / ${s.km_7d.toFixed(1)} km. Last 28 days: ${s.runs_28d} sessions / ${s.km_28d.toFixed(1)} km (average ${weeklyAvg.toFixed(1)} km/week).`,
   );
   if (s.longest_km > 0) {
-    notes.push(`Lari terpanjang 28 hari terakhir: ${s.longest_km.toFixed(1)} km.`);
+    notes.push(`Longest run in the last 28 days: ${s.longest_km.toFixed(1)} km.`);
   }
   if (s.trail_km_28d > 0) {
     notes.push(
-      `Porsi trail: ${s.trail_km_28d.toFixed(1)} km (${((s.trail_km_28d / Math.max(0.1, s.km_28d)) * 100).toFixed(0)}% dari volume 28 hari).`,
+      `Trail running: ${s.trail_km_28d.toFixed(1)} km (${((s.trail_km_28d / Math.max(0.1, s.km_28d)) * 100).toFixed(0)}% of your 28-day volume).`,
     );
   } else {
-    notes.push("Belum ada sesi trail pada 28 hari terakhir, latihan trail akan dimulai dari dasar.");
+    notes.push("No trail sessions in the last 28 days. Trail training will start with the basics.");
   }
   if (Math.abs(ramp) >= 25) {
     notes.push(
-      `Volume mingguan berubah ${ramp >= 0 ? "+" : ""}${ramp.toFixed(0)}% dibanding minggu sebelumnya (ideal < 10%).`,
+      `Weekly volume changed ${ramp >= 0 ? "+" : ""}${ramp.toFixed(0)}% from the previous week (ideal < 10%).`,
     );
   }
   if (recoveryPct < 70) {
     notes.push(
-      `Recovery COROS ${recoveryPct.toFixed(0)}%, kurangi intensitas 1-2 hari ini, utamakan easy run.`,
+      `COROS recovery is ${recoveryPct.toFixed(0)}%. Reduce intensity for 1–2 days and prioritize easy runs.`,
     );
   }
 
@@ -177,35 +177,35 @@ export function recommend(
   if (goal === "vo2max") {
     sessions = [
       session(
-        "Selasa",
-        "Interval VO2max 4×3 menit",
-        "kualitas",
-        "Menaikkan VO2max & kapasitas paru; durasi tiap rep 3-5 menit adalah jendela terbaik.",
-        `Warm-up 15 menit easy (${fmPace(easy)}), lalu 4×(3 menit @ ${fmPace(p5k)} + 2 menit jog), cool-down 10 menit.`,
-        `Rep di pace ${fmPace(p5k)} (≈95-100% vVO2max), HR zona 5`,
+        "Tuesday",
+        "VO2 max intervals 4×3 min",
+        "quality",
+        "Improve VO2 max and aerobic capacity; 3–5 minutes is an effective interval duration.",
+        `Warm up for 15 min at an easy pace (${fmPace(easy)}), then do 4×(3 min @ ${fmPace(p5k)} + 2 min jogging), and cool down for 10 min.`,
+        `Run each rep at ${fmPace(p5k)} (≈95–100% vVO2 max), heart rate Zone 5.`,
       ),
       session(
-        "Kamis",
-        "Threshold cruise 3×8 menit",
-        "kualitas",
-        "Menaikkan ambang laktat supaya pace lari terasa lebih ringan.",
-        `Warm-up 10 menit, 3×(8 menit @ ${fmPace(threshold)} + 2 menit jog), cool-down 10 menit.`,
-        `Pace ${fmPace(threshold)} (ambang), HR zona 4, napas masih bisa 1 kalimat pendek`,
+        "Thursday",
+        "Threshold cruise 3×8 min",
+        "quality",
+        "Raise your lactate threshold so your running pace feels easier.",
+        `Warm up for 10 min, then do 3×(8 min @ ${fmPace(threshold)} + 2 min jogging), and cool down for 10 min.`,
+        `Pace ${fmPace(threshold)} (threshold), heart rate Zone 4; you should still be able to speak one short sentence.`,
       ),
       session(
-        "Sabtu",
+        "Saturday",
         "Long run aerobik progresif",
         "endurance",
         "Membangun basis aerobik + efisiensi bahan bakar.",
-        `${mmss(Math.min(7200, Math.max(8, s.longest_km) * 0.85 * easy))} easy, 10 menit terakhir naik ke pace ${fmPace(easy * 0.92)}.`,
-        `Zona 2 (${fmPace(easy)}), HR di bawah ${Math.round(s.avg_hr_28d + 5)} bpm`,
+        `${mmss(Math.min(7200, Math.max(8, s.longest_km) * 0.85 * easy))} at an easy pace, then increase to ${fmPace(easy * 0.92)} for the final 10 min.`,
+        `Zone 2 (${fmPace(easy)}), heart rate below ${Math.round(s.avg_hr_28d + 5)} bpm.`,
       ),
       session(
-        "Minggu",
-        "Easy shakeout 30-40 menit",
-        "mudah",
-        "Pemulihan aktif, bukan latihan.",
-        `30-40 menit @ ${fmPace(easy * 1.05)} tanpa lihat pace terlalu sering.`,
+        "Sunday",
+        "Easy shakeout 30–40 min",
+        "easy",
+        "Active recovery, not a workout.",
+        `Run for 30–40 min at ${fmPace(easy * 1.05)} without checking your pace too often.`,
         "Zona 1-2, HR rendah",
       ),
     ];
@@ -214,89 +214,89 @@ export function recommend(
     const vertTarget = Math.round(realWeeklyVert);
     sessions = [
       session(
-        "Selasa",
+        "Tuesday",
         "Hill repeats 8×90 detik",
-        "kekuatan",
-        "Melatih tanjakan (grade 6-10%) & kekuatan tungkai untuk trail.",
-        "Warm-up 15 menit, 8×(90 detik naik + jog turun), cool-down 10 menit. Total elevasi ±400-600 m.",
-        "Effort RPE 8 di tanjakan, HR zona 4-5",
+        "strength",
+        "Build hill strength for trail running on 6–10% grades.",
+        "Warm up for 15 min, do 8×(90 sec uphill + jog downhill), then cool down for 10 min. Total elevation: about 400–600 m.",
+        "RPE 8 uphill effort, heart rate Zone 4–5.",
       ),
       session(
-        "Kamis",
-        "Aerobic base 60 menit",
+        "Thursday",
+        "Aerobic base 60 min",
         "endurance",
-        "Menambah kapasitas aerobik tanpa mengorbankan recovery untuk long run.",
-        `60 menit @ ${fmPace(easy)} di jalan datar/rolling.`,
+        "Build aerobic capacity while preserving recovery for the long run.",
+        `Run for 60 min at ${fmPace(easy)} on flat or rolling terrain.`,
         "Zona 2, HR stabil",
       ),
       session(
-        "Sabtu",
-        "Long trail run (spesifik race)",
+        "Saturday",
+        "Long trail run (race-specific)",
         "endurance",
-        `Simulasi race: target elevasi ±${vertTarget} m (≈45 m/km), permukaan campur.`,
-        `Jarak ${Math.max(12, s.longest_km * 1.05).toFixed(1)}-${Math.max(16, s.longest_km * 1.35).toFixed(1)} km, elevasi ±${vertTarget} m. Power-hike tanjakan >12%, makan 60 g karbo/jam.`,
-        `Pace trail ${fmPace(easy * 1.1)} (menyesuaikan medan), HR boleh naik ke zona 3`,
+        `Race simulation: target about ${vertTarget} m of elevation (≈45 m/km) on mixed terrain.`,
+        `Distance ${Math.max(12, s.longest_km * 1.05).toFixed(1)}–${Math.max(16, s.longest_km * 1.35).toFixed(1)} km, elevation about ${vertTarget} m. Power-hike climbs over 12%; consume 60 g of carbs per hour.`,
+        `Trail pace ${fmPace(easy * 1.1)} (adjust for terrain); heart rate can reach Zone 3.`,
       ),
       session(
-        "Minggu",
-        "Downhill technique + easy",
-        "teknik",
-        "Latihan turunan: langkah pendek, frekuensi tinggi, lutut lentur, hemat waktu tanpa cedera.",
-        `45 menit @ ${fmPace(easy)}, 6×2 menit turunan grade >5%.`,
+        "Sunday",
+        "Downhill technique + easy run",
+        "technique",
+        "Downhill practice: use short, quick steps and soft knees to move efficiently and avoid injury.",
+        `Run for 45 min at ${fmPace(easy)}, including 6×2 min downhill on grades over 5%.`,
         "RPE 6, jangan sprint",
       ),
     ];
   } else if (goal === "threshold") {
     sessions = [
       session(
-        "Selasa",
-        "Tempo run 20 menit",
-        "kualitas",
-        "Menaikkan ambang laktat; fondasi untuk race 5K-21K.",
-        `Warm-up 10 menit, 20 menit kontinu @ ${fmPace(threshold)}, cool-down 10 menit.`,
-        `Pace ${fmPace(threshold)}, HR zona 4`,
+        "Tuesday",
+        "Tempo run 20 min",
+        "quality",
+        "Raise your lactate threshold, a foundation for 5K–half-marathon races.",
+        `Warm up for 10 min, run continuously for 20 min at ${fmPace(threshold)}, then cool down for 10 min.`,
+        `Pace ${fmPace(threshold)}, heart rate Zone 4.`,
       ),
       session(
-        "Kamis",
+        "Thursday",
         "Interval 5×1000 m",
-        "kualitas",
-        "Kecepatan spesifik 5K-10K.",
-        `5×1000 m @ ${fmPace(p5k * 0.98)} dengan jog 2 menit. Warm-up 15 menit.`,
-        "Pace 5K, konsisten tiap rep",
+        "quality",
+        "Build speed for 5K–10K races.",
+        `Run 5×1000 m @ ${fmPace(p5k * 0.98)} with 2 min jogging recoveries. Warm up for 15 min.`,
+        "5K pace, consistent on every rep",
       ),
       session(
-        "Sabtu",
-        "Long run 90 menit",
+        "Saturday",
+        "Long run 90 min",
         "endurance",
-        "Daya tahan aerobik.",
-        `90 menit @ ${fmPace(easy)} (atau ${((90 * 60) / easy).toFixed(1)} km).`,
+        "Build aerobic endurance.",
+        `Run for 90 min at ${fmPace(easy)} (about ${((90 * 60) / easy).toFixed(1)} km).`,
         "Zona 2",
       ),
     ];
   } else {
     sessions = [
       session(
-        "Senin",
-        "Easy run 40 menit",
-        "mudah",
-        "Membangun dasar aerobik tanpa beban.",
-        `40 menit @ ${fmPace(easy)}, langkah rileks.`,
+        "Monday",
+        "Easy run 40 min",
+        "easy",
+        "Build an aerobic base without adding too much training stress.",
+        `Run for 40 min at ${fmPace(easy)} with relaxed strides.`,
         "Zona 2, HR rendah",
       ),
       session(
-        "Rabu",
+        "Wednesday",
         "Easy + strides 6×20 detik",
-        "mudah",
-        "Menjaga neuromuskular tetap tajam.",
-        `35 menit easy + 6×20 detik strides @ pace ${fmPace(p5k * 1.1)}.`,
+        "easy",
+        "Keep your neuromuscular system sharp.",
+        `Run easy for 35 min, then do 6×20 sec strides at ${fmPace(p5k * 1.1)} pace.`,
         "Strides cepat tapi relaks",
       ),
       session(
-        "Sabtu",
+        "Saturday",
         "Long run aerobik",
         "endurance",
-        "Basis aerobik: kunci untuk VO2max & trail.",
-        `${Math.max(8, s.longest_km * 1.1).toFixed(1)} km @ ${fmPace(easy)} (naik bertahap 10% tiap minggu).`,
+        "An aerobic base supports VO2 max and trail running.",
+        `${Math.max(8, s.longest_km * 1.1).toFixed(1)} km @ ${fmPace(easy)} (increase gradually by 10% each week).`,
         "Zona 2, HR stabil",
       ),
     ];
@@ -308,8 +308,8 @@ export function recommend(
       : goal === "trail"
         ? "Trail run / race prep"
         : goal === "threshold"
-          ? "Ambang laktat & kecepatan"
-          : "Basis aerobik";
+          ? "Lactate threshold and speed"
+          : "Aerobic base";
 
   return {
     goal,
@@ -326,10 +326,10 @@ export function recommend(
     assessment: notes,
     sessions,
     rules: [
-      "80% volume di zona 2 (easy), 20% intensitas.",
-      "Kenaikan volume maksimal 10% per minggu; setiap 4 minggu turunkan 30% (deload).",
-      "Kalau recovery COROS < 60% atau HRV di bawah baseline, ganti sesi kualitas jadi easy.",
-      "Sleep < 7 jam dua malam berturut-turut: batalkan interval, pindah ke minggu berikutnya.",
+      "Keep 80% of your volume easy in Zone 2 and 20% at higher intensity.",
+      "Increase weekly volume by no more than 10%; reduce it by 30% every fourth week for a deload.",
+      "If COROS recovery is below 60% or HRV is below baseline, replace quality sessions with easy running.",
+      "If sleep is under 7 hours for two consecutive nights, skip intervals and move them to the following week.",
     ],
   };
 }

@@ -105,7 +105,7 @@ async function sessionOrCreate(req: Request, env: Env): Promise<{ userId: string
 
 async function ensureCorosToken(env: Env, userId: string) {
   const token = await store.getToken(env.DB, userId, "coros");
-  if (!token) throw new Error("Belum terhubung ke COROS");
+  if (!token) throw new Error("COROS is not connected");
   if (token.expires_at > Date.now() + 120_000 && token.access_token) {
     return { ...token, client_id: token.client_id ?? "" };
   }
@@ -127,9 +127,9 @@ async function ensureCorosToken(env: Env, userId: string) {
 
 async function ensureStravaToken(env: Env, userId: string) {
   const token = await store.getToken(env.DB, userId, "strava");
-  if (!token) throw new Error("Belum terhubung ke Strava");
+  if (!token) throw new Error("Strava is not connected");
   if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET) {
-    throw new Error("STRAVA_CLIENT_ID/SECRET belum dipasang di Worker");
+    throw new Error("STRAVA_CLIENT_ID/SECRET are not configured on the Worker");
   }
   const current: strava.StravaToken = {
     access_token: token.access_token,
@@ -228,7 +228,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/tools" && method === "GET") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const token = await ensureCorosToken(env, userId);
     const client = new McpClient(env.MCP_URL, `Bearer ${token.access_token}`);
     const tools = await client.listTools();
@@ -283,11 +283,11 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/auth/login/poll" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Sesi tidak dikenal, mulai login lagi", 401);
+    if (!userId) return fail("Unknown session. Please sign in again.", 401);
     const body: any = await req.json().catch(() => ({}));
     const state = String(body.state ?? "");
     const pendingRow = await store.loadPending(env.DB, state);
-    if (!pendingRow || pendingRow.user_id !== userId) return fail("Sesi login tidak ditemukan", 404);
+    if (!pendingRow || pendingRow.user_id !== userId) return fail("Sign-in session not found", 404);
     const issuer = await coros.resolveIssuer(env.COROS_ISSUER);
     const base = env.APP_BASE_URL ?? url.origin;
     try {
@@ -309,7 +309,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/auth/logout" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum ada sesi", 401);
+    if (!userId) return fail("No active session", 401);
     const body: any = await req.json().catch(() => ({}));
     const provider = body.provider === "strava" ? "strava" : "coros";
     await store.deleteToken(env.DB, userId, provider);
@@ -345,7 +345,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
            <p style="color:#555;font-size:14px;line-height:1.5">
              Login Strava di server ini dibatasi untuk anggota club. Minta kode undangan ke admin.
            </p>
-           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Kembali ke dashboard</a></p>
+           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Return to dashboard</a></p>
          </div>`,
         { status: 403, headers: { "content-type": "text/html; charset=utf-8" } },
       );
@@ -361,7 +361,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
              <code>STRAVA_CLIENT_SECRET</code> sekali saja. Setelah itu tombol Masuk dengan
              Strava berfungsi untuk semua anggota club.
            </p>
-           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Kembali ke dashboard</a></p>
+           <p style="font-size:14px"><a href="${env.FRONTEND_URL ?? "/"}">Return to dashboard</a></p>
          </div>`,
         { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
       );
@@ -395,7 +395,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       if (allowed.length > 0 && !allowed.includes(String(token.athlete_id ?? ""))) {
         await store.dropPending(env.DB, state);
         return Response.redirect(
-          `${frontend}#error=${encodeURIComponent("Akun Strava ini tidak ada di daftar anggota club")}`,
+          `${frontend}#error=${encodeURIComponent("This Strava account is not on the club member list")}`,
           302,
         );
       }
@@ -423,7 +423,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
   // --- sinkronisasi ---
   if (path === "/api/sync" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const body: any = await req.json().catch(() => ({}));
     const days = Math.min(1460, Math.max(1, Number(body.days ?? 365)));
     const result = await syncCoros(env, userId, days);
@@ -432,7 +432,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/strava/sync" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const body: any = await req.json().catch(() => ({}));
     const days = Math.min(1460, Math.max(1, Number(body.days ?? 730)));
     const token = await ensureStravaToken(env, userId);
@@ -475,7 +475,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/club/leave" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum ada sesi", 401);
+    if (!userId) return fail("No active session", 401);
     await clubStore.leaveClub(env.DB, userId);
     return json({ ok: true });
   }
@@ -492,7 +492,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (weekParam === "month") {
       start = club.addDays(thisWeek, -21);
       end = club.addDays(thisWeek, 7);
-      label = "4 minggu terakhir";
+      label = "Last 4 weeks";
     } else {
       const offset = Number.parseInt(weekParam, 10);
       const safe = Number.isFinite(offset) ? Math.max(-12, Math.min(0, offset)) : 0;
@@ -542,7 +542,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/source" && method === "POST") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const body: any = await req.json().catch(() => ({}));
     const value = String(body.source ?? "");
     if (!["coros", "strava", "both"].includes(value)) return fail(`sumber tidak dikenal: ${value}`);
@@ -571,7 +571,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/recap/activities" && method === "GET") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Masuk dan hubungkan COROS untuk memilih aktivitas", 401);
+    if (!userId) return fail("Sign in and connect COROS to choose an activity", 401);
     const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") ?? 300)));
     const rows = await store.viewActivities(env.DB, userId, "coros");
     return json({ rows: rows.filter(row => Boolean(row.label_id)).slice(0, limit) });
@@ -611,7 +611,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/wellness" && method === "GET") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const token = await ensureCorosToken(env, userId);
     const client = new McpClient(env.MCP_URL, `Bearer ${token.access_token}`);
     const errors: string[] = [];
@@ -677,7 +677,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/activity/track" && method === "GET") {
     const userId = await requireUser(req, env);
-    if (!userId) return fail("Belum terhubung", 401);
+    if (!userId) return fail("Not connected", 401);
     const labelId = url.searchParams.get("label_id") ?? "";
     const source = url.searchParams.get("source") ?? "coros";
     if (!labelId) return fail("label_id wajib diisi");
@@ -697,10 +697,10 @@ async function handle(req: Request, env: Env): Promise<Response> {
     if (source === "strava" && labelId.startsWith("strava-")) {
       const token = await stravaToken();
       if (!token) {
-        return json({ available: false, reason: "Strava belum terhubung, jalur tidak bisa diambil." });
+        return json({ available: false, reason: "Strava is not connected, so the route cannot be loaded." });
       }
       const track = await strava.fetchStreams(token.access_token, labelId.slice("strava-".length));
-      if (!track) return json({ available: false, reason: "Strava tidak menyimpan GPS untuk sesi ini." });
+      if (!track) return json({ available: false, reason: "Strava did not save GPS data for this activity." });
       await store.saveTrack(env.DB, userId, "strava", labelId, track);
       return json(track);
     }
@@ -725,14 +725,14 @@ async function handle(req: Request, env: Env): Promise<Response> {
     return json({
       available: false,
       reason:
-        "COROS tidak menyediakan data GPS lewat MCP. Hubungkan Strava agar jalur sesi ini bisa diambil dari sana.",
+        "COROS does not provide GPS data through MCP. Connect Strava to load this activity route from there.",
     });
   }
 
   if (path === "/api/route/analyse" && method === "POST") {
     const body: any = await req.json().catch(() => ({}));
     const points = route.pointsFromArray(body?.points);
-    if (points.length < 2) return fail("Minimal 2 titik rute diperlukan");
+    if (points.length < 2) return fail("At least 2 route points are required");
     if (points.length > 20000) return fail("Terlalu banyak titik (maks 20.000)");
     const analysis = route.analyse(points);
     const plan = route.strategy(

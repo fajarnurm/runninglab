@@ -132,7 +132,7 @@ async function completeAuthorization(pending: PendingLogin): Promise<string> {
   const location = res.headers.get("location");
   if (!location) throw new Error(`authorize tidak mengembalikan redirect (status ${res.status})`);
   const parsed = parseCodeState(location);
-  if (parsed.state !== pending.state) throw new Error("state tidak cocok saat otorisasi");
+  if (parsed.state !== pending.state) throw new Error("Authorization state does not match");
   return parsed.code;
 }
 

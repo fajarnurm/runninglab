@@ -179,11 +179,11 @@ export function strategy(a: Analysis, targetSec?: number, targetPace?: number) {
       cumulative_sec: Math.round(total),
       note:
         s.grade_pct > 4
-          ? "jalan cepat / power-hike"
+          ? "brisk hike / power hike"
           : s.grade_pct > 1.5
-            ? "tanjakan: turunkan effort, jaga HR"
+            ? "uphill: reduce effort and monitor heart rate"
             : s.grade_pct < -3
-              ? "turun curam: kendalikan, jangan sprint"
+              ? "steep descent: stay controlled; do not sprint"
               : "steady",
     };
   });
@@ -196,13 +196,13 @@ export function strategy(a: Analysis, targetSec?: number, targetPace?: number) {
       carbs_g_per_hour: 60,
       fluid_ml_per_hour: 500,
       sodium_mg_per_hour: 400,
-      note: "mulai makan/minum sejak 30-45 menit pertama, jangan tunggu haus",
+      note: "start eating and drinking within the first 30–45 minutes; do not wait until you are thirsty",
     },
     pacing_rules: [
-      "6 km pertama: tahan diri, jangan lebih cepat dari target (simpan glikogen)",
-      "tanjakan >4%: power-hike, HR boleh naik ke zona 4 tapi jangan sampai mentok",
-      "turun: manfaatkan gravitasi, tapi jaga langkah pendek & frekuensi tinggi",
-      "10 km terakhir: baru boleh dorong jika masih ada sisa tenaga",
+      "First 6 km: hold back and do not go faster than target (preserve glycogen).",
+      "On climbs over 4%: power-hike; heart rate can reach Zone 4 but should not max out.",
+      "On descents: use gravity, but keep your steps short and quick.",
+      "Final 10 km: push only if you still have energy.",
     ],
   };
 }
