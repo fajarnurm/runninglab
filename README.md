@@ -27,7 +27,7 @@ coros-dash/
 │   ├── src/route.ts        analisis rute + strategi race
 │   ├── src/parsers.ts      parser keluaran teks tool COROS
 │   └── schema.sql          skema D1
-├── frontend/               React + Vite + Recharts (+ Leaflet untuk peta)
+├── frontend/               React + Vite + Recharts; peta Leaflet/MapLibre, parser FIT/GPX, dan ekspor MP4
 ├── backend/                Backend Rust lama, arsip (tidak dipakai produksi)
 └── deploy/                 Catatan deploy lama (Docker/Fly/Render untuk Rust)
 ```
@@ -47,20 +47,27 @@ Alamat API ditanam saat build (`VITE_API_BASE`) dan masih bisa diubah dari menu
 | **Menu Latihan** | Program mingguan dari data nyata (VO2max / trail / ambang / aerobik) |
 | **Rute dan Race** | Analisis GPX: profil elevasi, split per km, grade, strategi pacing, nutrisi |
 | **Leaderboard** | Papan skor club: Rank, Athlete, Distance, Runs, Longest, Avg Pace, Elev Gain. Periode mingguan 4 minggu terakhir, semua kolom bisa di-sort |
-| **Recap** | Membuat PNG dan Reel MP4 vertikal dari file aktivitas FIT atau GPX |
+| **Recap** | Membuat PNG dan Reel MP4 vertikal dari file FIT, GPX, ZIP, atau aktivitas COROS yang terhubung |
 | **Koneksi** | Login COROS/Strava, sync, panduan masuk, pengaturan lanjutan |
 
 ### Recap gambar dan Reel
 
-1. Buka **Recap**, lalu pilih file FIT, GPX, atau ZIP yang berisi file aktivitas COROS atau Strava. File FIT dan GPX di dalam folder ZIP juga dibaca. Setiap file mewakili satu aktivitas.
-2. Pilih tahun recap. Aktivitas bertanggal di luar tahun tersebut dikecualikan. File tanpa tanggal tetap dihitung dan ditandai pada ringkasan.
-3. Isi nama, label, teks bawah, serta foto profil. Latar dapat memakai foto atau video. Video latar diputar tanpa audio dan diulang bila lebih pendek dari Reel.
-4. Putar atau geser waktu pratinjau. Tombol **Ke pulse** menampilkan momen pulse untuk diunduh sebagai PNG. PNG juga dapat diambil dari frame lain.
-5. Pilih **Unduh paket PNG + MP4** untuk cover pulse dan video senyap. Jika **Sertakan suara** diaktifkan, paket juga berisi video bersuara. Ekspor PNG atau MP4 sendiri tetap tersedia. Jika suara diaktifkan tanpa file audio, ekspor memakai bunyi pulse. File audio opsional disejajarkan dengan energi bass terbesar pada delapan detik terakhir dari maksimal 30 detik pertama.
+Gunakan [RunningLab](https://runninglab.fajarnurm.dev) langsung di browser. Untuk mulai, pilih salah satu:
 
-Pada **Tampilan recap**, pilih **Circle** atau **Flight & Globe**. Flight & Globe menerbangkan kamera melewati rute kronologis, berhenti pada race yang ditandai, lalu menggerakkan setiap rute ke posisinya pada globe. Rute yang sudah dilewati tetap terlihat hingga globe terbentuk. Tandai race dan olahraga pada daftar aktivitas. Nama, tanggal, jarak, dan waktu race berasal dari file atau isian pengguna. Bentuk aktivitas indoor tanpa GPS bersifat ilustratif. Durasi otomatis dan rentang pilihan menyesuaikan jumlah aktivitas serta waktu baca race. Pilih **Atur sendiri** untuk mengubah durasi. Palet menyediakan preset dan pemilih warna untuk tiap olahraga, garis lain, serta dua warna latar.
+- **Recap** untuk menggabungkan beberapa aktivitas dalam satu rangkuman. Pilih tahun dan template **Circle**, **Flight & Globe**, atau **Route Flight**.
+- **Share satu aktivitas** untuk membuat recap satu sesi. Jika COROS sudah terhubung di menu **Koneksi**, tombol **Pilih aktivitas dari COROS** akan muncul; file lokal tetap bisa diunggah.
 
-Ekspor video menggunakan 1080 × 1920, 30 fps, selama 30 detik. Browser perlu mendukung WebCodecs H.264 dan, untuk suara, AAC. Chrome atau Edge terbaru dapat dicoba jika encoder tidak tersedia. Ekspor berlangsung di perangkat dan dapat memerlukan waktu serta memori besar. File aktivitas, ZIP, dan media diproses di browser dan tidak dikirim ke Worker. Hanya entri FIT dan GPX yang dibaca dari ZIP. Setelah ekspor video atau paket selesai, gagal, atau dibatalkan, data sesi dibersihkan dari aplikasi dan URL media dilepas. File asli dan hasil unduhan di perangkat tetap utuh.
+Unggah file FIT atau GPX. ZIP juga bisa dipakai; semua file FIT dan GPX di dalamnya dibaca, sedangkan jenis file lain dilewati. Pada mode Share, pilih satu aktivitas saja. Zona waktu GPX dapat diatur ke WIB, WITA, atau WIT. File diproses di browser. Aktivitas tanpa GPS tetap menyumbang statistik, tetapi tidak menampilkan garis rute. Data yang tidak tersedia tidak diestimasi.
+
+Isi nama, judul aktivitas, teks bawah, dan foto profil bila perlu. Pada **Background & Colors**, pilih latar terang, dark, transparan, foto/video, atau **Peta rute**. Peta rute tersedia untuk Share satu aktivitas bertemplate Circle dan membutuhkan data GPS. Peta dimuat otomatis tanpa API key. Gaya terang memakai **Liberty**, sedangkan gaya malam memakai **Fiord**. Opsi gradasi warna hanya tersedia pada gaya terang. Rute tetap diproses di browser; penyedia peta menerima permintaan tile peta.
+
+Untuk latar foto atau video, atur **Zoom** dari 50% sampai 300%, lalu geser langsung pada pratinjau untuk mengubah posisi. **Atur ulang posisi** mengembalikan zoom dan posisi ke nilai awal. Video latar diputar tanpa audio.
+
+Share satu aktivitas menampilkan jarak, durasi, elevasi, pace rata-rata, pace saat ini, dan split per kilometer bila data waktunya tersedia. Split yang panjangnya kurang dari 100 m tidak ditampilkan. Pada mode recap, pilih olahraga dan tandai race pada daftar aktivitas. Flight & Globe dan Route Flight menampilkan animasi rute; nama, tanggal, jarak, dan waktu race berasal dari file atau isian pengguna. Bentuk aktivitas indoor tanpa GPS bersifat ilustratif.
+
+Durasi video otomatis menyesuaikan jumlah aktivitas dan waktu baca race. Batas durasi adalah 25 sampai 60 detik dan bisa diatur sendiri. Ekspor menggunakan 1080 × 1920 pada 30 fps. Browser harus mendukung WebCodecs H.264 dan, jika suara dipilih, AAC. Jika encoder tidak tersedia, coba Chrome atau Edge terbaru. Ekspor dilakukan di perangkat dan dapat memakai banyak waktu serta memori.
+
+Tombol **Unduh PNG** menyimpan frame pratinjau saat ini. **Ke pulse** menuju momen pulse untuk membuat cover. **Unduh MP4** membuat video, sementara **Unduh paket PNG + MP4** membuat cover pulse dan video. Suara opsional memakai file audio atau bunyi pulse bila file audio tidak dipilih. File aktivitas, ZIP, dan media tidak dikirim ke Worker. Setelah ekspor selesai, gagal, atau dibatalkan, sesi dan URL media dilepas; file asli dan unduhan tetap di perangkat.
 
 Rute dipisahkan menurut segmen GPX atau jeda GPS FIT. Pada FIT, titik sensor tanpa koordinat dilewati, dan rute diputus jika jarak antartitik melebihi 200 m atau jeda waktu melebihi 30 detik. Rute dinormalisasi dan disederhanakan untuk tampilan. Aktivitas tanpa GPS tetap masuk hitungan. FIT memakai jarak, timer, dan elevasi sesi yang tercatat. GPX memakai jarak antartitik, selisih waktu titik, dan jumlah kenaikan elevasi. Nilai yang tidak tersedia tidak diestimasi dan total ditandai sebagai parsial pada formulir.
 
@@ -108,6 +115,7 @@ Semua di bawah `<alamat-api-anda>`.
 | GET | `/api/wellness` | tidur, HRV, RHR, stress, load, fitness, recovery |
 | GET | `/api/recommendations` | menu latihan (`?goal=`) |
 | GET | `/api/activity/track` | jalur GPS satu aktivitas (`label_id`, `source`) |
+| GET | `/api/recap/activities` | aktivitas COROS tersimpan untuk Share satu aktivitas |
 | POST | `/api/route/analyse` | analisis rute + strategi race |
 | GET | `/api/tools` | katalog tool MCP COROS |
 | GET | `/api/club/me` | status keanggotaan club |
@@ -171,31 +179,57 @@ menyetujui izin `read,activity:read_all`.
 
 ## Menjalankan lokal
 
-```bash
+Persyaratan: Git, Node.js 22.6 atau lebih baru, dan npm. Untuk memakai aplikasi yang sudah online, buka [runninglab.fajarnurm.dev](https://runninglab.fajarnurm.dev); langkah di bawah ini hanya untuk menjalankan source secara lokal.
+
+Clone repository:
+
+```powershell
+git clone https://github.com/fajarnurm/runninglab.git
+cd runninglab
+```
+
+Jalankan Worker lokal di terminal pertama:
+
+```powershell
 cd worker
 npm install
 npx wrangler d1 execute runninglab --local --file=schema.sql
 npx wrangler dev --local --port 8788
 ```
 
-```bash
+Jalankan frontend di terminal kedua:
+
+```powershell
 cd frontend
 npm install
-VITE_API_BASE=http://127.0.0.1:8788 npm run dev
+$env:VITE_API_BASE="http://127.0.0.1:8788"
+npm run dev
 ```
+
+Buka alamat lokal yang dicetak Vite. Di PowerShell, gunakan `$env:VITE_API_BASE`; di Bash gunakan `VITE_API_BASE=http://127.0.0.1:8788 npm run dev`.
 
 ## Deploy
 
-```bash
+Perintah berikut memerlukan akun Cloudflare yang memiliki Worker dan Pages project ini. Login sekali dengan `npx wrangler login` bila belum. Jalankan deploy Worker dari folder `worker`:
+
+```powershell
 cd worker
+npm install
 npx wrangler deploy
 ```
 
-```bash
+Kembali ke root repository dengan `cd ..` (atau buka terminal baru di root) sebelum deploy frontend:
+
+```powershell
 cd frontend
-MSYS_NO_PATHCONV=1 VITE_API_BASE="https://<alamat-api-anda>" npm run build
+npm install
+$env:VITE_BASE="/"
+$env:VITE_API_BASE="https://api.fajarnurm.dev"
+npm run build
 npx wrangler pages deploy dist --project-name runninglab --branch main
 ```
+
+`npm run build` menghasilkan file statis di `frontend/dist`. Jika deploy ke API Worker sendiri, ganti `VITE_API_BASE` dengan URL Worker tersebut. Pastikan `worker/wrangler.toml` sudah memakai database D1 dan variabel yang sesuai dengan akun tujuan.
 
 ## antislop
 
@@ -222,7 +256,7 @@ Template Route Flight tersedia di halaman Recap untuk mode rangkuman dan Share.
 Kamera mengikuti lintasan 3D, berhenti pada maksimal empat sorotan, lalu rute
 berkumpul menjadi bola. Sorotan mencakup aktivitas GPS terpanjang yang memiliki
 jarak tercatat dan race yang ditandai. Aktivitas tanpa GPS tetap masuk statistik.
-Warna, latar, durasi 25�60 detik, dan ekspor mengikuti pengaturan Recap.
+Warna, latar, durasi 25–60 detik, dan ekspor mengikuti pengaturan Recap.
 
 Referensi animasi [frupsie/recapnimation_runs](https://github.com/frupsie/recapnimation_runs)
 menggunakan lisensi MIT. Lihat `THIRD_PARTY_NOTICES.md` untuk atribusi.
