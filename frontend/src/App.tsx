@@ -108,8 +108,9 @@ export default function App() {
           </div>
         </div>
         {nav.map((n) => (
-          <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""}`} onClick={() => navigate(n.id)}>
+          <button key={n.id} className={`nav-item ${page === n.id ? "active" : ""} ${n.id === "recap" ? "nav-item-new" : ""}`} onClick={() => navigate(n.id)}>
             {n.label}
+            {n.id === "recap" && <span className="nav-new-badge">NEW</span>}
           </button>
         ))}
         <div className="sidebar-foot">

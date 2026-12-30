@@ -98,6 +98,11 @@ pre {
 }
 .nav-item:hover { background: #18213a; color: var(--text); }
 .nav-item.active { background: #1b2742; color: var(--text); border-color: #2c3d63; }
+.nav-item.nav-item-new { position: relative; border-color: rgba(252, 100, 18, .42); color: var(--text); box-shadow: 0 0 0 1px rgba(252, 100, 18, .08), 0 0 16px rgba(252, 100, 18, .16); animation: recap-nav-glow 2.8s ease-in-out infinite; }
+.nav-item.nav-item-new.active { border-color: rgba(252, 100, 18, .72); }
+.nav-new-badge { margin-left: auto; padding: 2px 5px; border-radius: 4px; color: #ffd2b8; background: rgba(252, 100, 18, .18); font-size: 9px; font-weight: 800; letter-spacing: .5px; }
+@keyframes recap-nav-glow { 0%, 100% { box-shadow: 0 0 0 1px rgba(252, 100, 18, .08), 0 0 12px rgba(252, 100, 18, .12); } 50% { box-shadow: 0 0 0 1px rgba(252, 100, 18, .2), 0 0 19px rgba(252, 100, 18, .28); } }
+@media (prefers-reduced-motion: reduce) { .nav-item.nav-item-new { animation: none; } }
 .nav-item .ico { width: 18px; text-align: center; opacity: 0.9; }
 .sidebar-foot { margin-top: auto; font-size: 11px; color: var(--muted); }
 

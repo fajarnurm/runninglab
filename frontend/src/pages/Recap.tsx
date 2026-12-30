@@ -46,6 +46,8 @@ type OutputMode = "recap" | "share";
 export default function RecapPage() {
   const [mode, setMode] = useState<OutputMode | null>(null);
   const [choice, setChoice] = useState<OutputMode>("recap");
+  const [wizardStep, setWizardStep] = useState(0);
+  const [wizardDirection, setWizardDirection] = useState<"forward" | "back">("forward");
   const [gpxZone, setGpxZone] = useState<GpxZone>("WIB");
   const [activities, setActivities] = useState<{ key: string; data: RecapActivity }[]>([]);
   const [name, setName] = useState("");
@@ -112,6 +114,14 @@ export default function RecapPage() {
   const duration = recapDuration(scene, design);
   const durationRange = recapDurationRange(scene, template);
   const pulseTime = recapPulseTime(scene, design);
+  const wizardSteps = ["Upload activities", "Design", "Background", "Sound", "Preview & export"];
+
+  function goToWizardStep(next: number) {
+    setWizardDirection(next >= wizardStep ? "forward" : "back");
+    setWizardStep(Math.max(0, Math.min(wizardSteps.length - 1, next)));
+    setError("");
+    setMessage("");
+  }
 
   useEffect(() => {
     let active = true;
@@ -436,7 +446,7 @@ export default function RecapPage() {
 
   function changeMode() {
     if (activities.length && !window.confirm("Changing mode will clear this session data. Continue?")) return;
-    clearSession(); setMode(null); setChoice("recap"); setError(""); setMessage(""); setPlaying(false);
+    clearSession(); setMode(null); setChoice("recap"); setWizardStep(0); setError(""); setMessage(""); setPlaying(false);
   }
 
   const missing = [
@@ -462,7 +472,7 @@ export default function RecapPage() {
           </label>
         ))}
       </div>
-      <button type="button" onClick={() => { setMode(choice); setLabel(choice === "share" ? "Daily Activity" : "Running Journey"); }}>
+      <button type="button" onClick={() => { setMode(choice); setWizardStep(0); setLabel(choice === "share" ? "Daily Activity" : "Running Journey"); }}>
         Next
       </button>
     </section>
@@ -475,8 +485,19 @@ export default function RecapPage() {
           <strong>{mode === "share" ? "Daily Activity" : "Year of Sport Recap"}</strong>
           <button type="button" className="ghost" disabled={progress !== null || importing} onClick={changeMode}>Change mode</button>
         </div>
-        <section className="card">
+        <nav className="recap-wizard-progress" aria-label="Recap setup progress">
+          {wizardSteps.map((title, index) => (
+            <button key={title} type="button" className={index === wizardStep ? "active" : index < wizardStep ? "complete" : ""}
+              aria-current={index === wizardStep ? "step" : undefined} onClick={() => index < wizardStep && goToWizardStep(index)}
+              disabled={index >= wizardStep}>
+              <span>{index < wizardStep ? "✓" : index + 1}</span><small>{title}</small>
+            </button>
+          ))}
+        </nav>
+        <div key={wizardStep} className={`recap-wizard-panel is-${wizardDirection}`}>
+        {wizardStep === 0 && <section className="card">
           <h3>Activity files</h3>
+          <p className="muted recap-step-intro">Start by adding the activities you want to include. You can review them before continuing.</p>
           <p className="muted">{mode === "share"
             ? "Upload one FIT or GPX activity, or a ZIP containing one activity."
             : "Upload one or more FIT, GPX, or ZIP files to create a recap."} Files are processed in your browser.</p>
@@ -548,10 +569,11 @@ export default function RecapPage() {
               {missing.length > 0 && ` Totals include recorded values only. Missing data: ${missing.map(([k, n]) => `${k} (${n})`).join(", ")}.`}
             </p>
           )}
-        </section>
+        </section>}
         <fieldset key={formVersion} disabled={progress !== null} className="recap-fieldset">
-          <section className="card">
+          {wizardStep === 1 && <section className="card">
             <h3>{mode === "share" ? "Daily Activity settings" : "Year of Sport Recap settings"}</h3>
+            <p className="muted recap-step-intro">Choose the animation and add the details you want people to see.</p>
             <div className="recap-fields">
               <label>Template <select value={template} onChange={(e) => {
                 const next = e.target.value as "circle" | "flight" | "routeflight";
@@ -583,9 +605,10 @@ export default function RecapPage() {
 
             </div>
             {(profile.error || background.error) && <p className="err" role="alert">{profile.error || background.error}</p>}
-          </section>
-          <section className="card">
+          </section>}
+          {wizardStep === 2 && <section className="card">
             <h3>Background &amp; Colors</h3>
+            <p className="muted recap-step-intro">Pick a background and route colors. Photo and video backgrounds can be repositioned in the preview.</p>
             <div className="recap-fields">
               <label>Background mode <select value={backgroundMode} onChange={(e) => changeBackgroundMode(e.target.value as RecapBackgroundMode)}>
                 <option value="light">Light</option><option value="dark">Dark</option>
@@ -638,19 +661,32 @@ export default function RecapPage() {
                 (backgroundMode !== "map" || (key !== "paper" && key !== "apricot")) && <label key={key}>{title} <span className="recap-color"><input type="color" value={palette[key]}
                   onChange={(e) => { setPalette((p) => ({ ...p, [key]: e.target.value })); setPreset("custom"); }} />{palette[key].toUpperCase()}</span></label>)}
             </div>
-          </section>
-          <section className="card">
+          </section>}
+          {wizardStep === 3 && <section className="card">
             <h3>Video sound</h3>
+            <p className="muted recap-step-intro">Sound is optional. Leave it off to export a silent video.</p>
             <label className="recap-check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Include sound</label>
             {sound && <label className="recap-fields">Optional audio file
               <input type="file" accept="audio/*" onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)} />
               <small className="muted">The bass peak near the end of the audio is aligned with the pulse. Without an audio file, only the pulse sound is generated. Background audio from the video is not included.</small>
             </label>}
-          </section>
+          </section>}
         </fieldset>
         {(error || message) && <p className={error ? "err" : "muted"} role="status">{error || message}</p>}
+        <div className="recap-wizard-actions">
+          <button type="button" className="ghost" onClick={() => wizardStep === 0 ? changeMode() : goToWizardStep(wizardStep - 1)}>
+            {wizardStep === 0 ? "Back to output" : "Back"}
+          </button>
+          {wizardStep < wizardSteps.length - 1
+            ? <button type="button" onClick={() => goToWizardStep(wizardStep + 1)}
+                disabled={(wizardStep === 0 && (!activities.length || importing)) || progress !== null}>
+                Next: {wizardSteps[wizardStep + 1]}
+              </button>
+            : <span className="recap-wizard-ready">Review your preview, then download your files.</span>}
+        </div>
       </div>
-      <section className="card recap-preview">
+      </div>
+      {wizardStep === 4 && <section className="card recap-preview">
         <h3>9:16 preview</h3>
         <canvas className={`${backgroundMode === "transparent" ? "recap-checkerboard " : ""}${backgroundMode === "media" && background.media ? "recap-draggable" : ""}`}
           ref={canvas} width={1080} height={1920} aria-label="Vertical recap preview"
@@ -679,7 +715,7 @@ export default function RecapPage() {
           <progress max={1} value={progress} /> {Math.round(progress * 100)}%
         </div>}
         <p className="muted recap-help">Duration adjusts automatically to the number of activities and races, from 25 to 60 seconds. Choose Custom to set a duration from {durationRange.min} to {durationRange.max} seconds. Pace uses the recorded duration and distance. An asterisk marks an activity with incomplete data. PNG uses the current frame. The package includes a pulse cover and a silent MP4, plus a sound version if selected. Session data is cleared after export.</p>
-      </section>
+      </section>}
     </div>
   );
 }
